@@ -1,0 +1,126 @@
+name: Desktop release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing GitHub release tag to build and upload
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-release-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    env:
+      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+
+      - name: Set up Rust
+        uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          toolchain: stable
+
+      - name: Set package version from release tag
+        id: version
+        shell: pwsh
+        run: |
+          if ($env:RELEASE_TAG -notmatch '^v?(?<version>\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?)$') {
+            throw "Release tag must contain a valid semantic version: $env:RELEASE_TAG"
+          }
+          $version = $Matches.version
+          $currentVersionOutput = npm pkg get version --prefix apps/desktop
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
+          $currentVersion = $currentVersionOutput | ConvertFrom-Json
+          if ($currentVersion -ne $version) {
+            npm version $version --no-git-tag-version --prefix apps/desktop
+            if ($LASTEXITCODE -ne 0) {
+              exit $LASTEXITCODE
+            }
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Install desktop dependencies
+        run: npm ci --prefix apps/desktop
+
+      - name: Build native compiler and preview
+        run: cargo build --release --manifest-path compiler/Cargo.toml
+
+      - name: Package Windows x64 desktop installer
+        run: npm run dist:win --prefix apps/desktop
+
+      - name: Verify packaged app resources
+        shell: pwsh
+        run: |
+          $appDirectory = 'apps/desktop/dist/win-unpacked'
+          $requiredFiles = @(
+            'resources/app.asar',
+            'resources/native/cinder-compile.exe',
+            'resources/native/cinder-preview.exe',
+            'resources/assets/cinder-icon.ico'
+          )
+          foreach ($file in $requiredFiles) {
+            $path = Join-Path $appDirectory $file
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+              throw "Packaged app is missing $path"
+            }
+          }
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Cinder-Windows-x64-${{ steps.version.outputs.version }}
+          path: apps/desktop/dist/*.exe
+          if-no-files-found: error
+          retention-days: 1
+
+  upload:
+    needs: build
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPOSITORY: ${{ github.repository }}
+      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - name: Download Windows installer
+        uses: actions/download-artifact@v4
+        with:
+          name: Cinder-Windows-x64-${{ needs.build.outputs.version }}
+          path: release-assets
+
+      - name: Upload installer to GitHub release
+        shell: pwsh
+        run: |
+          $files = @(Get-ChildItem -Path release-assets -File | ForEach-Object { $_.FullName })
+          if ($files.Count -ne 1) {
+            throw "Expected one Windows installer, found $($files.Count)"
+          }
+          gh release upload "$env:RELEASE_TAG" $files --clobber --repo "$env:REPOSITORY"
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }

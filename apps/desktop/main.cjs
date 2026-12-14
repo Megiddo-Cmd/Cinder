@@ -9,9 +9,11 @@ if (!['http:', 'https:'].includes(EDITOR_URL.protocol)) {
     throw new Error('CINDER_EDITOR_URL must use HTTP or HTTPS');
 }
 const STAGE_HTML = path.join(__dirname, 'stage-viewer.html');
+const ASSET_DIRECTORY = app.isPackaged
+    ? path.join(process.resourcesPath, 'assets')
+    : path.resolve(__dirname, '../../assets');
 const WINDOW_ICON = path.join(
-    __dirname,
-    '../../assets',
+    ASSET_DIRECTORY,
     process.platform === 'win32' ? 'cinder-icon.ico' : 'cinder-icon.png'
 );
 let editorWindow;

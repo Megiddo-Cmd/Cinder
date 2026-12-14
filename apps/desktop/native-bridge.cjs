@@ -2,7 +2,13 @@ const {spawn} = require('node:child_process');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 
-const REPOSITORY_ROOT = path.resolve(__dirname, '../..');
+const IS_PACKAGED_ELECTRON = Boolean(process.resourcesPath) && !process.defaultApp;
+const NATIVE_BINARY_DIRECTORY = IS_PACKAGED_ELECTRON
+    ? path.join(process.resourcesPath, 'native')
+    : path.resolve(__dirname, '../../compiler/target/release');
+const COMMAND_WORKING_DIRECTORY = IS_PACKAGED_ELECTRON
+    ? process.resourcesPath
+    : path.resolve(__dirname, '../..');
 const FRAME_WIDTH = 480;
 const FRAME_HEIGHT = 360;
 const MAX_OUTPUT_BYTES = 96 * 1024 * 1024;
@@ -10,14 +16,14 @@ const COMMAND_TIMEOUT_MS = 60_000;
 
 function executablePath(name) {
     const executable = process.platform === 'win32' ? `${name}.exe` : name;
-    return path.join(REPOSITORY_ROOT, 'compiler', 'target', 'release', executable);
+    return path.join(NATIVE_BINARY_DIRECTORY, executable);
 }
 
 function runNativeCommand(name, args, expectedBytes = MAX_OUTPUT_BYTES) {
     return new Promise((resolve, reject) => {
         const command = executablePath(name);
         const child = spawn(command, args, {
-            cwd: REPOSITORY_ROOT,
+            cwd: COMMAND_WORKING_DIRECTORY,
             windowsHide: true,
             stdio: ['ignore', 'pipe', 'pipe']
         });
