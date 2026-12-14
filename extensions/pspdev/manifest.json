@@ -1,0 +1,20 @@
+{
+  "id": "cinder.pspdev",
+  "name": "PSPDEV",
+  "version": "0.1.0",
+  "description": "Build supported Cinder projects as C for the PSPDEV toolchain.",
+  "targets": ["pspdev"],
+  "toolchain": {
+    "id": "pspdev",
+    "libraryDirectory": "toolchains/pspdev",
+    "windowsStrategy": "wsl2"
+  },
+  "blocks": [
+    {
+      "opcode": "pspdev_vblank_wait",
+      "type": "command",
+      "text": "wait for PSP frame"
+    }
+  ],
+  "status": "prototype"
+}

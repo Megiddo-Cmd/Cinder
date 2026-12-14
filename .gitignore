@@ -1,0 +1,6 @@
+/target/
+/compiler/target/
+/.build/
+/apps/desktop/node_modules/
+/apps/desktop/dist/
+/library/

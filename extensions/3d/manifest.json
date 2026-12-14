@@ -1,0 +1,25 @@
+{
+  "id": "cinder.3d",
+  "name": "3D",
+  "version": "0.1.0",
+  "description": "Shared 3D scene blocks for the native preview and export targets.",
+  "targets": ["preview", "pspdev", "dotnet"],
+  "blocks": [
+    {
+      "opcode": "cinder3d_create_cube",
+      "type": "command",
+      "text": "create cube"
+    },
+    {
+      "opcode": "cinder3d_set_position",
+      "type": "command",
+      "text": "set 3D position x [X] y [Y] z [Z]"
+    },
+    {
+      "opcode": "cinder3d_rotate",
+      "type": "command",
+      "text": "rotate 3D object x [X] y [Y] z [Z]"
+    }
+  ],
+  "status": "prototype"
+}
