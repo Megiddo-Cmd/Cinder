@@ -233,6 +233,17 @@ export const compileCToWasm = (cSource, memFS = {}) => {
     const code = [];
     const emit = (...bytes) => code.push(...bytes);
 
+    const parseGraphicsCall = () => {
+        let count = 0;
+        if (!match('OP', ')')) {
+            do { parseExpr(); count++; } while (match('OP', ','));
+            expect('OP', ')');
+        }
+        while (count++ < 8) emit(OP.I32_CONST, ...encodeSLEB(0));
+        emit(OP.CALL, ...encodeULEB(4));
+    };
+    const COLOR_CONSTANTS = {LIGHTGRAY: 13158600, GRAY: 8553090, DARKGRAY: 5263440, YELLOW: 16644352, GOLD: 16763904, ORANGE: 16752896, PINK: 16739778, RED: 15083831, MAROON: 12460343, GREEN: 58416, LIME: 40495, DARKGREEN: 29996, SKYBLUE: 6733823, BLUE: 31217, DARKBLUE: 21164, PURPLE: 13138687, VIOLET: 8862910, DARKPURPLE: 7348094, BEIGE: 13873283, BROWN: 8350287, DARKBROWN: 4996911, WHITE: 16777215, BLACK: 0, MAGENTA: 16711935, RAYWHITE: 16119285, color1: 11549230, color2: 9579297, color3: 7874591, SDL_INIT_VIDEO: 32, SDL_WINDOWPOS_CENTERED: 0};
+
     const parsePrimary = () => {
         const t = peek();
         if (!t) throw new Error('Unexpected end of expression');
@@ -259,7 +270,13 @@ export const compileCToWasm = (cSource, memFS = {}) => {
         }
         if (t.type === 'IDENT') {
             consume();
+            if (Object.prototype.hasOwnProperty.call(COLOR_CONSTANTS, t.value)) {
+                emit(OP.I32_CONST, ...encodeSLEB(COLOR_CONSTANTS[t.value]));
+                return;
+            }
             if (match('OP', '(')) {
+                if (t.value === 'cinder_graphics') { parseGraphicsCall(); return; }
+                if (t.value === 'cinder_should_close') { expect('OP', ')'); emit(OP.CALL, ...encodeULEB(5)); return; }
                 if (t.value === 'rand') {
                     expect('OP', ')');
                     emit(OP.CALL, ...encodeULEB(3));
@@ -572,6 +589,11 @@ export const compileCToWasm = (cSource, memFS = {}) => {
                 return;
             }
             if (match('OP', '(')) {
+                if (name === 'cinder_graphics') {
+                    parseGraphicsCall();
+                    expect('OP', ';');
+                    return;
+                }
                 while (peek() && !match('OP', ')')) {
                     if (peek().type === 'STRING') {
                         consume();
@@ -622,9 +644,11 @@ export const compileCToWasm = (cSource, memFS = {}) => {
     // 1: (i32) -> void
     // 2: () -> i32
     const typeSection = section(1, [
-        ...encodeULEB(3),
+        ...encodeULEB(5),
         0x60, 2, TYPE_I32, TYPE_I32, 0,
         0x60, 1, TYPE_I32, 0,
+        0x60, 0, 1, TYPE_I32,
+        0x60, 8, TYPE_I32, TYPE_I32, TYPE_I32, TYPE_I32, TYPE_I32, TYPE_I32, TYPE_I32, TYPE_I32, 0,
         0x60, 0, 1, TYPE_I32
     ]);
 
@@ -636,14 +660,16 @@ export const compileCToWasm = (cSource, memFS = {}) => {
     ];
 
     const importSection = section(2, [
-        ...encodeULEB(4),
+        ...encodeULEB(6),
         ...importEntry('print_str', 0),
         ...importEntry('print_i32', 1),
         ...importEntry('putchar', 1),
-        ...importEntry('rand', 2)
+        ...importEntry('rand', 2),
+        ...importEntry('cinder_graphics', 3),
+        ...importEntry('cinder_should_close', 4)
     ]);
 
-    // Function 4 is main (type 2: () -> i32)
+    // Function 6 is main (type 2: () -> i32)
     const funcSection = section(3, [
         ...encodeULEB(1),
         ...encodeULEB(2)
@@ -658,7 +684,7 @@ export const compileCToWasm = (cSource, memFS = {}) => {
     const exportSection = section(7, [
         ...encodeULEB(2),
         ...encodeStr('memory'), 0x02, ...encodeULEB(0),
-        ...encodeStr('main'), 0x00, ...encodeULEB(4)
+        ...encodeStr('main'), 0x00, ...encodeULEB(6)
     ]);
 
     const localDecls = locals.size > 0 ?
@@ -694,7 +720,7 @@ export const compileCToWasm = (cSource, memFS = {}) => {
     ]);
 };
 
-export const runWasmBytes = async (wasmBytes, onWrite) => {
+export const runWasmBytes = async (wasmBytes, onWrite, graphicsHost = null) => {
     let memory = null;
     let output = '';
     const append = text => {
@@ -715,7 +741,19 @@ export const runWasmBytes = async (wasmBytes, onWrite) => {
             putchar: ch => {
                 append(String.fromCharCode(ch & 0xff));
             },
-            rand: () => Math.floor(Math.random() * 32768)
+            rand: () => Math.floor(Math.random() * 32768),
+            cinder_should_close: () => graphicsHost && graphicsHost.shouldClose ? graphicsHost.shouldClose() | 0 : 0,
+            cinder_graphics: (extension, op, a, b, c, d, e, f) => {
+                if (!graphicsHost) return;
+                const decodeCString = ptr => {
+                    if (!memory || ptr <= 0 || ptr >= memory.buffer.byteLength) return '';
+                    const bytes = new Uint8Array(memory.buffer);
+                    let end = ptr;
+                    while (end < bytes.length && bytes[end] !== 0) end++;
+                    return textDecoder.decode(bytes.subarray(ptr, end));
+                };
+                graphicsHost({extension: extension | 0, op: op | 0, args: [a | 0, b | 0, c | 0, d | 0, e | 0, f | 0], decodeCString});
+            }
         }
     };
 
@@ -735,7 +773,25 @@ export const compileAndRunC = async (cSource, vm) => {
     const headerCount = (vm && vm.runtime && vm.runtime.cinderCustomHeaders && vm.runtime.cinderCustomHeaders.length) || 0;
     const wasmBytes = compileCToWasm(cSource, memFS);
     write(`[WASM] Compiled ${wasmBytes.length} bytes${headerCount ? ` (-I/workspace, ${headerCount} header(s))` : ''}.\n`);
-    const result = await runWasmBytes(wasmBytes, write);
+    const runtime = vm && vm.runtime;
+    const surfaces = runtime && runtime.cinderGraphicsSurfaces;
+    const graphicsHost = surfaces ? ({extension, op, args, decodeCString}) => {
+        const surface = surfaces[extension === 1 ? 'sdl' : 'raylib'];
+        if (!surface || !surface.ctx) return;
+        const ext = extension === 1 ? runtime._cinderSDLExtension : runtime._cinderRaylibExtension;
+        if (!ext) return;
+        const [a, b, c, d, e] = args;
+        if (extension === 1) {
+            const calls = {1: () => ext.init(), 2: () => ext.createWindow({WIDTH: a, HEIGHT: b}), 3: () => ext.setRenderDrawColor({R: a, G: b, B: c, A: d}), 4: () => ext.renderClear(), 5: () => ext.renderFillRect({X: a, Y: b, W: c, H: d}), 6: () => ext.renderDrawLine({X1: a, Y1: b, X2: c, Y2: d}), 7: () => ext.renderPresent(), 8: () => ext.delay({MS: a}), 9: () => ext.quit()};
+            if (calls[op]) calls[op]();
+        } else {
+            const color = n => `#${(n >>> 0).toString(16).padStart(6, '0').slice(-6)}`;
+            const calls = {1: () => ext.initWindow({WIDTH: a, HEIGHT: b}), 2: () => ext.beginDrawing(), 3: () => ext.clearBackground({COLOR: color(a)}), 4: () => ext.drawRectangle({X: a, Y: b, W: c, H: d, COLOR: color(e)}), 5: () => ext.drawCircle({X: a, Y: b, RADIUS: c, COLOR: color(d)}), 6: () => ext.drawLine({X1: a, Y1: b, X2: c, Y2: d, COLOR: color(e)}), 7: () => ext.drawText({TEXT: decodeCString(a), X: b, Y: c, SIZE: d, COLOR: color(e)}), 8: () => ext.endDrawing(), 9: () => ext.closeWindow()};
+            if (calls[op]) calls[op]();
+        }
+    } : null;
+    if (graphicsHost) graphicsHost.shouldClose = () => runtime._cinderRaylibExtension && runtime._cinderRaylibExtension.windowShouldClose() ? 1 : 0;
+    const result = await runWasmBytes(wasmBytes, write, graphicsHost);
     write(`\n[WASM] Process exited with code ${result.exitCode}.\n`);
     return {wasmBytes, ...result};
 };
@@ -752,7 +808,7 @@ export const hasCinderBlocks = vm => {
 
 export const runCinderWasmFromVM = async vm => {
     if (!vm || !hasCinderBlocks(vm)) return null;
-    const cSource = generateCSourceFromVM(vm);
+    const cSource = generateCSourceFromVM(vm, {wasm: true});
     try {
         return await compileAndRunC(cSource, vm);
     } catch (err) {

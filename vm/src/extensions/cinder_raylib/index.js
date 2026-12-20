@@ -40,6 +40,7 @@ class CinderRaylibExtension {
     constructor (runtime) {
         this.runtime = runtime;
         this.surface = new CinderStageCanvas(runtime, 480, 360, 'raylib');
+        runtime._cinderRaylibExtension = this;
         this.shouldClose = false;
     }
 

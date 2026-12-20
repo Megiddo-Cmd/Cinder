@@ -152,7 +152,7 @@ const exprFromBlock = (blocks, blockId, fallback = '0', ctx = {}) => {
     case 'stdlib_abs':
         return `abs(${getInputValue(blocks, block, 'NUM', '0')})`;
     case 'raylib_windowShouldClose':
-        return 'WindowShouldClose()';
+        return ctx.wasm ? 'cinder_should_close()' : 'WindowShouldClose()';
     default:
         return fallback;
     }
@@ -316,41 +316,41 @@ const statementFromBlock = (blocks, block, depth = 1, ctx = {}) => {
     case 'stdlib_exit':
         return `${pad}exit(${getInputValue(blocks, block, 'CODE', '0')});`;
     case 'sdl_init':
-        return `${pad}SDL_Init(${getInputValue(blocks, block, 'FLAGS', 'SDL_INIT_VIDEO')});`;
+        return ctx.wasm ? `${pad}cinder_graphics(1, 1, 0, 0, 0, 0, 0, 0);` : `${pad}SDL_Init(${getInputValue(blocks, block, 'FLAGS', 'SDL_INIT_VIDEO')});`;
     case 'sdl_createWindow':
-        return `${pad}SDL_Window* window = SDL_CreateWindow(${cStringLiteral(getInputValue(blocks, block, 'TITLE', 'Cinder SDL'))}, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, ${getInputValue(blocks, block, 'WIDTH', '480')}, ${getInputValue(blocks, block, 'HEIGHT', '360')}, 0);`;
+        return ctx.wasm ? `${pad}cinder_graphics(1, 2, ${getInputValue(blocks, block, 'WIDTH', '480')}, ${getInputValue(blocks, block, 'HEIGHT', '360')}, 0, 0, 0, 0);` : `${pad}SDL_Window* window = SDL_CreateWindow(${cStringLiteral(getInputValue(blocks, block, 'TITLE', 'Cinder SDL'))}, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, ${getInputValue(blocks, block, 'WIDTH', '480')}, ${getInputValue(blocks, block, 'HEIGHT', '360')}, 0);`;
     case 'sdl_setRenderDrawColor':
-        return `${pad}SDL_SetRenderDrawColor(renderer, ${getInputValue(blocks, block, 'R', '0')}, ${getInputValue(blocks, block, 'G', '0')}, ${getInputValue(blocks, block, 'B', '0')}, ${getInputValue(blocks, block, 'A', '255')});`;
+        return ctx.wasm ? `${pad}cinder_graphics(1, 3, ${getInputValue(blocks, block, 'R', '0')}, ${getInputValue(blocks, block, 'G', '0')}, ${getInputValue(blocks, block, 'B', '0')}, ${getInputValue(blocks, block, 'A', '255')}, 0, 0);` : `${pad}SDL_SetRenderDrawColor(renderer, ${getInputValue(blocks, block, 'R', '0')}, ${getInputValue(blocks, block, 'G', '0')}, ${getInputValue(blocks, block, 'B', '0')}, ${getInputValue(blocks, block, 'A', '255')});`;
     case 'sdl_renderClear':
-        return `${pad}SDL_RenderClear(renderer);`;
+        return ctx.wasm ? `${pad}cinder_graphics(1, 4, 0, 0, 0, 0, 0, 0);` : `${pad}SDL_RenderClear(renderer);`;
     case 'sdl_renderFillRect':
-        return `${pad}{ SDL_Rect r = {${getInputValue(blocks, block, 'X', '0')}, ${getInputValue(blocks, block, 'Y', '0')}, ${getInputValue(blocks, block, 'W', '100')}, ${getInputValue(blocks, block, 'H', '100')}}; SDL_RenderFillRect(renderer, &r); }`;
+        return ctx.wasm ? `${pad}cinder_graphics(1, 5, ${getInputValue(blocks, block, 'X', '0')}, ${getInputValue(blocks, block, 'Y', '0')}, ${getInputValue(blocks, block, 'W', '100')}, ${getInputValue(blocks, block, 'H', '100')}, 0, 0);` : `${pad}{ SDL_Rect r = {${getInputValue(blocks, block, 'X', '0')}, ${getInputValue(blocks, block, 'Y', '0')}, ${getInputValue(blocks, block, 'W', '100')}, ${getInputValue(blocks, block, 'H', '100')}}; SDL_RenderFillRect(renderer, &r); }`;
     case 'sdl_renderDrawLine':
-        return `${pad}SDL_RenderDrawLine(renderer, ${getInputValue(blocks, block, 'X1', '0')}, ${getInputValue(blocks, block, 'Y1', '0')}, ${getInputValue(blocks, block, 'X2', '240')}, ${getInputValue(blocks, block, 'Y2', '180')});`;
+        return ctx.wasm ? `${pad}cinder_graphics(1, 6, ${getInputValue(blocks, block, 'X1', '0')}, ${getInputValue(blocks, block, 'Y1', '0')}, ${getInputValue(blocks, block, 'X2', '240')}, ${getInputValue(blocks, block, 'Y2', '180')}, 0, 0);` : `${pad}SDL_RenderDrawLine(renderer, ${getInputValue(blocks, block, 'X1', '0')}, ${getInputValue(blocks, block, 'Y1', '0')}, ${getInputValue(blocks, block, 'X2', '240')}, ${getInputValue(blocks, block, 'Y2', '180')});`;
     case 'sdl_renderPresent':
-        return `${pad}SDL_RenderPresent(renderer);`;
+        return ctx.wasm ? `${pad}cinder_graphics(1, 7, 0, 0, 0, 0, 0, 0);` : `${pad}SDL_RenderPresent(renderer);`;
     case 'sdl_delay':
-        return `${pad}SDL_Delay(${getInputValue(blocks, block, 'MS', '16')});`;
+        return ctx.wasm ? `${pad}cinder_graphics(1, 8, ${getInputValue(blocks, block, 'MS', '16')}, 0, 0, 0, 0, 0);` : `${pad}SDL_Delay(${getInputValue(blocks, block, 'MS', '16')});`;
     case 'sdl_quit':
-        return `${pad}SDL_Quit();`;
+        return ctx.wasm ? `${pad}cinder_graphics(1, 9, 0, 0, 0, 0, 0, 0);` : `${pad}SDL_Quit();`;
     case 'raylib_initWindow':
-        return `${pad}InitWindow(${getInputValue(blocks, block, 'WIDTH', '480')}, ${getInputValue(blocks, block, 'HEIGHT', '360')}, ${cStringLiteral(getInputValue(blocks, block, 'TITLE', 'Cinder raylib'))});`;
+        return ctx.wasm ? `${pad}cinder_graphics(2, 1, ${getInputValue(blocks, block, 'WIDTH', '480')}, ${getInputValue(blocks, block, 'HEIGHT', '360')}, 0, 0, 0, 0);` : `${pad}InitWindow(${getInputValue(blocks, block, 'WIDTH', '480')}, ${getInputValue(blocks, block, 'HEIGHT', '360')}, ${cStringLiteral(getInputValue(blocks, block, 'TITLE', 'Cinder raylib'))});`;
     case 'raylib_beginDrawing':
-        return `${pad}BeginDrawing();`;
+        return ctx.wasm ? `${pad}cinder_graphics(2, 2, 0, 0, 0, 0, 0, 0);` : `${pad}BeginDrawing();`;
     case 'raylib_clearBackground':
-        return `${pad}ClearBackground(${getInputValue(blocks, block, 'COLOR', 'RAYWHITE')});`;
+        return ctx.wasm ? `${pad}cinder_graphics(2, 3, ${getInputValue(blocks, block, 'COLOR', '16119285')}, 0, 0, 0, 0, 0);` : `${pad}ClearBackground(${getInputValue(blocks, block, 'COLOR', 'RAYWHITE')});`;
     case 'raylib_drawRectangle':
-        return `${pad}DrawRectangle(${getInputValue(blocks, block, 'X', '50')}, ${getInputValue(blocks, block, 'Y', '50')}, ${getInputValue(blocks, block, 'W', '120')}, ${getInputValue(blocks, block, 'H', '80')}, ${getInputValue(blocks, block, 'COLOR', 'RED')});`;
+        return ctx.wasm ? `${pad}cinder_graphics(2, 4, ${getInputValue(blocks, block, 'X', '50')}, ${getInputValue(blocks, block, 'Y', '50')}, ${getInputValue(blocks, block, 'W', '120')}, ${getInputValue(blocks, block, 'H', '80')}, ${getInputValue(blocks, block, 'COLOR', '15149367')}, 0);` : `${pad}DrawRectangle(${getInputValue(blocks, block, 'X', '50')}, ${getInputValue(blocks, block, 'Y', '50')}, ${getInputValue(blocks, block, 'W', '120')}, ${getInputValue(blocks, block, 'H', '80')}, ${getInputValue(blocks, block, 'COLOR', 'RED')});`;
     case 'raylib_drawCircle':
-        return `${pad}DrawCircle(${getInputValue(blocks, block, 'X', '240')}, ${getInputValue(blocks, block, 'Y', '180')}, ${getInputValue(blocks, block, 'RADIUS', '40')}, ${getInputValue(blocks, block, 'COLOR', 'BLUE')});`;
+        return ctx.wasm ? `${pad}cinder_graphics(2, 5, ${getInputValue(blocks, block, 'X', '240')}, ${getInputValue(blocks, block, 'Y', '180')}, ${getInputValue(blocks, block, 'RADIUS', '40')}, ${getInputValue(blocks, block, 'COLOR', '31217')}, 0, 0);` : `${pad}DrawCircle(${getInputValue(blocks, block, 'X', '240')}, ${getInputValue(blocks, block, 'Y', '180')}, ${getInputValue(blocks, block, 'RADIUS', '40')}, ${getInputValue(blocks, block, 'COLOR', 'BLUE')});`;
     case 'raylib_drawLine':
-        return `${pad}DrawLine(${getInputValue(blocks, block, 'X1', '0')}, ${getInputValue(blocks, block, 'Y1', '0')}, ${getInputValue(blocks, block, 'X2', '480')}, ${getInputValue(blocks, block, 'Y2', '360')}, ${getInputValue(blocks, block, 'COLOR', 'GREEN')});`;
+        return ctx.wasm ? `${pad}cinder_graphics(2, 6, ${getInputValue(blocks, block, 'X1', '0')}, ${getInputValue(blocks, block, 'Y1', '0')}, ${getInputValue(blocks, block, 'X2', '480')}, ${getInputValue(blocks, block, 'Y2', '360')}, ${getInputValue(blocks, block, 'COLOR', '58416')}, 0);` : `${pad}DrawLine(${getInputValue(blocks, block, 'X1', '0')}, ${getInputValue(blocks, block, 'Y1', '0')}, ${getInputValue(blocks, block, 'X2', '480')}, ${getInputValue(blocks, block, 'Y2', '360')}, ${getInputValue(blocks, block, 'COLOR', 'GREEN')});`;
     case 'raylib_drawText':
-        return `${pad}DrawText(${cStringLiteral(getInputValue(blocks, block, 'TEXT', 'Hello raylib!'))}, ${getInputValue(blocks, block, 'X', '20')}, ${getInputValue(blocks, block, 'Y', '20')}, ${getInputValue(blocks, block, 'SIZE', '20')}, ${getInputValue(blocks, block, 'COLOR', 'DARKGRAY')});`;
+        return ctx.wasm ? `${pad}cinder_graphics(2, 7, ${cStringLiteral(getInputValue(blocks, block, 'TEXT', 'Hello raylib!'))}, ${getInputValue(blocks, block, 'X', '20')}, ${getInputValue(blocks, block, 'Y', '20')}, ${getInputValue(blocks, block, 'SIZE', '20')}, ${getInputValue(blocks, block, 'COLOR', '5263440')}, 0);` : `${pad}DrawText(${cStringLiteral(getInputValue(blocks, block, 'TEXT', 'Hello raylib!'))}, ${getInputValue(blocks, block, 'X', '20')}, ${getInputValue(blocks, block, 'Y', '20')}, ${getInputValue(blocks, block, 'SIZE', '20')}, ${getInputValue(blocks, block, 'COLOR', 'DARKGRAY')});`;
     case 'raylib_endDrawing':
-        return `${pad}EndDrawing();`;
+        return ctx.wasm ? `${pad}cinder_graphics(2, 8, 0, 0, 0, 0, 0, 0);` : `${pad}EndDrawing();`;
     case 'raylib_closeWindow':
-        return `${pad}CloseWindow();`;
+        return ctx.wasm ? `${pad}cinder_graphics(2, 9, 0, 0, 0, 0, 0, 0);` : `${pad}CloseWindow();`;
     default:
         return `${pad}/* ${block.opcode} */`;
     }
@@ -370,12 +370,13 @@ const collectStatements = (blocks, parentBlock, inputName, depth, ctx = activeCt
     return lines.join('\n');
 };
 
-export const generateCSourceFromVM = vm => {
+export const generateCSourceFromVM = (vm, options = {}) => {
     const target = vm && (vm.editingTarget || (vm.runtime && vm.runtime.getTargetForStage()));
     const blocks = target && target.blocks;
     const ctx = {
         varTypes: collectVarTypesFromVMBlocks(blocks),
-        customHeaderSymbols: (vm && vm.runtime && vm.runtime.cinderCustomHeaderSymbols) || null
+        customHeaderSymbols: (vm && vm.runtime && vm.runtime.cinderCustomHeaderSymbols) || null,
+        wasm: Boolean(options.wasm)
     };
     const prevCtx = activeCtx;
     activeCtx = ctx;
@@ -387,7 +388,7 @@ export const generateCSourceFromVM = vm => {
     let mainBody = '';
     const looseStatements = [];
 
-    if (vm && vm.extensionManager) {
+    if (vm && vm.extensionManager && !ctx.wasm) {
         if (vm.extensionManager.isExtensionLoaded('stdio')) includes.add('<stdio.h>');
         if (vm.extensionManager.isExtensionLoaded('stdlib')) includes.add('<stdlib.h>');
         if (vm.extensionManager.isExtensionLoaded('sdl')) includes.add('<SDL2/SDL.h>');

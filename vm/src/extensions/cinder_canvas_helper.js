@@ -17,6 +17,11 @@ class CinderStageCanvas {
         this._rafId = null;
         this._frameGeneration = 0;
 
+        if (runtime) {
+            runtime.cinderGraphicsSurfaces = runtime.cinderGraphicsSurfaces || Object.create(null);
+            if (extensionId) runtime.cinderGraphicsSurfaces[extensionId] = this;
+        }
+
         this.stop = this.stop.bind(this);
         this.dispose = this.dispose.bind(this);
         this._handleExtensionUnloaded = this._handleExtensionUnloaded.bind(this);
@@ -112,8 +117,7 @@ class CinderStageCanvas {
         if (!this.displayCanvas || !this.displayCtx) return;
         this.displayCanvas.width = STAGE_WIDTH;
         this.displayCanvas.height = STAGE_HEIGHT;
-        this.displayCtx.fillStyle = '#111111';
-        this.displayCtx.fillRect(0, 0, STAGE_WIDTH, STAGE_HEIGHT);
+        this.displayCtx.clearRect(0, 0, STAGE_WIDTH, STAGE_HEIGHT);
         if (visible && this.canvas.width && this.canvas.height) {
             const scale = Math.min(STAGE_WIDTH / this.canvas.width, STAGE_HEIGHT / this.canvas.height);
             const width = this.canvas.width * scale;
@@ -154,6 +158,10 @@ class CinderStageCanvas {
             this.runtime.removeListener('PROJECT_STOP_ALL', this.stop);
             this.runtime.removeListener('RUNTIME_DISPOSED', this.dispose);
             this.runtime.removeListener('CINDER_EXTENSION_UNLOADED', this._handleExtensionUnloaded);
+        }
+        if (this.runtime && this.extensionId && this.runtime.cinderGraphicsSurfaces &&
+            this.runtime.cinderGraphicsSurfaces[this.extensionId] === this) {
+            delete this.runtime.cinderGraphicsSurfaces[this.extensionId];
         }
         this.drawableId = -1;
         this.skinId = -1;

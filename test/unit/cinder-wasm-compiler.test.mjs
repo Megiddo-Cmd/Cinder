@@ -129,3 +129,41 @@ test('compileCToWasm compiles C loops, conditionals, and printf into valid WebAs
     assert.equal(output, 'sum=15\n');
     assert.equal(exitCode, 15);
 });
+
+test('compileCToWasm forwards SDL/raylib graphics calls to the host import', async () => {
+    const wasmBytes = compileCToWasm('int main(void) { cinder_graphics(1, 5, 12, 34, 56, 78, 0, 0); return 0; }');
+    const calls = [];
+    await runWasmBytes(wasmBytes, null, call => calls.push(call));
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].extension, 1);
+    assert.equal(calls[0].op, 5);
+    assert.deepEqual(calls[0].args.slice(0, 4), [12, 34, 56, 78]);
+});
+
+test('raylib WindowShouldClose returns the current host window state', async () => {
+    const wasmBytes = compileCToWasm('int main(void) { if (cinder_should_close()) return 1; return 0; }');
+    const host = () => {};
+    host.shouldClose = () => 1;
+    const {exitCode} = await runWasmBytes(wasmBytes, null, host);
+    assert.equal(exitCode, 1);
+});
+
+test('WASM C generation replaces SDL_Rect and raylib drawing with stage graphics calls', async () => {
+    const blockMap = {
+        main: {id: 'main', opcode: 'c_main', inputs: {BODY: {block: 'fill'}}, fields: {}, next: null},
+        fill: {id: 'fill', opcode: 'sdl_renderFillRect', inputs: {}, fields: {}, next: 'text'},
+        text: {id: 'text', opcode: 'raylib_drawText', inputs: {}, fields: {}, next: null}
+    };
+    const vm = {
+        editingTarget: {blocks: {getScripts: () => ['main'], getBlock: id => blockMap[id] || null}},
+        extensionManager: {isExtensionLoaded: id => id === 'sdl' || id === 'raylib'}
+    };
+    const source = generateCSourceFromVM(vm, {wasm: true});
+    assert.match(source, /cinder_graphics\(1, 5,/);
+    assert.match(source, /cinder_graphics\(2, 7,/);
+    assert.doesNotMatch(source, /SDL_Rect/);
+    const calls = [];
+    await runWasmBytes(compileCToWasm(source), null, call => calls.push(call));
+    assert.deepEqual(calls.map(call => [call.extension, call.op]), [[1, 5], [2, 7]]);
+    assert.equal(calls[1].decodeCString(calls[1].args[0]), 'Hello raylib!');
+});

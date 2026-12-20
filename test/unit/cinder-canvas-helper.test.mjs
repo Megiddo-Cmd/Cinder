@@ -16,6 +16,7 @@ test('stopping a Cinder canvas cancels and invalidates queued frames', () => {
     let cancelledFrame;
     let cleared = false;
     let redrawn = false;
+    let opaqueBackgroundDraws = 0;
     const displayedImages = [];
     let surface;
     try {
@@ -24,7 +25,9 @@ test('stopping a Cinder canvas cancels and invalidates queued frames', () => {
                 width: 0,
                 height: 0,
                 getContext: () => ({
-                    fillRect: () => {},
+                    fillRect: () => {
+                        opaqueBackgroundDraws++;
+                    },
                     drawImage: (...args) => displayedImages.push(args),
                     clearRect: () => {
                         cleared = true;
@@ -59,6 +62,7 @@ test('stopping a Cinder canvas cancels and invalidates queued frames', () => {
         sourceCanvas.height = 450;
         surface.present();
         assert.equal(runtime.cinderGraphicsHasFrame, true);
+        assert.equal(opaqueBackgroundDraws, 0);
         assert.equal(displayedImages[0][3], 480);
         assert.equal(displayedImages[0][4], 270);
         let framesRun = 0;

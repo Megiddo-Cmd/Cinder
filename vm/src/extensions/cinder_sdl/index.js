@@ -7,6 +7,7 @@ class CinderSDLExtension {
     constructor (runtime) {
         this.runtime = runtime;
         this.surface = new CinderStageCanvas(runtime, 480, 360, 'sdl');
+        runtime._cinderSDLExtension = this;
         this.drawColor = 'rgba(0, 0, 0, 1)';
     }
 

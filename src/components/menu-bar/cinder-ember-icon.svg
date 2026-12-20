@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 120" width="96" height="120">
+  <defs>
+    <linearGradient id="cinderOuter" x1="0.5" y1="0" x2="0.5" y2="1">
+      <stop offset="0%" stop-color="#ff9800"/>
+      <stop offset="52%" stop-color="#ff5722"/>
+      <stop offset="100%" stop-color="#c62828"/>
+    </linearGradient>
+    <linearGradient id="cinderInner" x1="0.5" y1="0" x2="0.5" y2="1">
+      <stop offset="0%" stop-color="#fff59d"/>
+      <stop offset="65%" stop-color="#ffca28"/>
+      <stop offset="100%" stop-color="#ff8f00"/>
+    </linearGradient>
+    <radialGradient id="cinderGlow" cx="50%" cy="62%" r="46%">
+      <stop offset="0%" stop-color="#ffab40" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#ff5722" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="48" cy="72" rx="40" ry="38" fill="url(#cinderGlow)"/>
+  <path d="M48 6 C54 24 72 34 78 56 C84 78 72 106 48 110 C24 106 12 78 18 56 C24 38 35 32 39 20 C41 14 45 10 48 6 Z" fill="url(#cinderOuter)"/>
+  <path d="M48 34 C56 46 66 56 66 72 C66 87 58 98 48 100 C38 98 30 87 30 72 C30 58 38 48 44 38 C46 35 47 34 48 34 Z" fill="url(#cinderInner)"/>
+  <circle cx="40" cy="70" r="4.2" fill="#2d1b18"/>
+  <circle cx="56" cy="70" r="4.2" fill="#2d1b18"/>
+  <circle cx="41.4" cy="68.7" r="1.4" fill="#ffffff"/>
+  <circle cx="57.4" cy="68.7" r="1.4" fill="#ffffff"/>
+  <path d="M43 80 Q48 85 53 80" fill="none" stroke="#2d1b18" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="24" cy="30" r="3" fill="#ffca28" opacity="0.9"/>
+  <circle cx="72" cy="24" r="2.4" fill="#ffab40" opacity="0.85"/>
+  <circle cx="64" cy="14" r="1.8" fill="#ffe082" opacity="0.9"/>
+</svg>
