@@ -51,3 +51,17 @@ test('buildMemFSFromHeaders mounts headers under /workspace and compiles #includ
     assert.equal(output, 'bonus=7\n');
     assert.equal(exitCode, 7);
 });
+
+test('local includes accept workspace-qualified and nested paths and report missing headers', async () => {
+    const memFS = buildMemFSFromHeaders([
+        {filename: 'constants.h', content: '#define VALUE 11\n'}
+    ]);
+    const source = '#include "/workspace/nested/constants.h"\nint main(void) { return VALUE; }\n';
+    const {exitCode} = await runWasmBytes(compileCToWasm(source, memFS));
+    assert.equal(exitCode, 11);
+    assert.throws(
+        () => compileCToWasm('#include "missing.h"\nint main(void) { return 0; }\n', memFS),
+        /Could not find C header "missing\.h"/
+    );
+    assert.doesNotThrow(() => compileCToWasm('#include "raylib.h"\nint main(void) { return 0; }\n'));
+});

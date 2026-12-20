@@ -140,20 +140,34 @@ const OP = {
 
 const TYPE_I32 = 0x7f;
 const TYPE_VOID = 0x40;
+const BUILTIN_HEADERS = new Set([
+    'math.h',
+    'raylib.h',
+    'SDL.h',
+    'stdio.h',
+    'stdlib.h',
+    'string.h'
+]);
 
 const preprocessCWithMemFS = (source, memFS = {}, depth = 0, defines = Object.create(null)) => {
-    if (depth > 8) return source;
+    if (depth > 8) {
+        throw new Error('C header include nesting exceeds the supported limit of 8.');
+    }
     const lines = String(source || '').split(/\r?\n/);
     const out = [];
     for (const line of lines) {
         const incMatch = line.match(/^\s*#include\s+"([^"]+)"/);
         if (incMatch) {
-            const filename = incMatch[1].replace(/^[/\\]+/, '');
-            const content = memFS[`/workspace/${filename}`] || memFS[filename];
-            if (typeof content === 'string') {
-                out.push(preprocessCWithMemFS(content, memFS, depth + 1, defines));
+            const filename = incMatch[1].replace(/\\/g, '/').replace(/^\/workspace\//, '').replace(/^\/+/, '');
+            const basename = filename.split('/').pop();
+            const paths = [`/workspace/${filename}`, filename, `/workspace/${basename}`, basename];
+            const path = paths.find(candidate => Object.prototype.hasOwnProperty.call(memFS, candidate));
+            if (path && typeof memFS[path] === 'string') {
+                out.push(preprocessCWithMemFS(memFS[path], memFS, depth + 1, defines));
                 continue;
             }
+            if (BUILTIN_HEADERS.has(basename)) continue;
+            throw new Error(`Could not find C header "${incMatch[1]}" in /workspace.`);
         }
         const defMatch = line.match(/^\s*#define\s+([A-Za-z_][A-Za-z0-9_]*)\s+(.+)$/);
         if (defMatch) {

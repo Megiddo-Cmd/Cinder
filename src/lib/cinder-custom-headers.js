@@ -76,7 +76,8 @@ export const buildMemFSFromHeaders = (headers = []) => {
     const memFS = Object.create(null);
     for (const h of headers) {
         if (!h || !h.filename) continue;
-        const cleanName = String(h.filename).replace(/^[/\\]+/, '');
+        const cleanName = String(h.filename).replace(/^[/\\]+/, '').replace(/\\/g, '/').split('/').pop();
+        if (!cleanName || !/\.(h|hpp)$/i.test(cleanName)) continue;
         memFS[`/workspace/${cleanName}`] = String(h.content || '');
         memFS[cleanName] = String(h.content || '');
     }

@@ -63,11 +63,19 @@ const CinderConsole = ({docked, vm}) => {
         >
             <div className={styles.title}>
                 <span>
-                    <FormattedMessage
-                        defaultMessage="Console"
-                        description="Header for the Cinder output console"
-                        id="cinder.console.header"
-                    />
+                    {docked ? (
+                        <FormattedMessage
+                            defaultMessage=">_ Console log"
+                            description="Header for the docked Cinder output console"
+                            id="cinder.console.dockedHeader"
+                        />
+                    ) : (
+                        <FormattedMessage
+                            defaultMessage=">_ Standard console mode"
+                            description="Header for the Cinder output console"
+                            id="cinder.console.header"
+                        />
+                    )}
                 </span>
                 <button
                     className={styles.clearButton}

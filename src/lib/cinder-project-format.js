@@ -3,6 +3,67 @@ import {generateCSourceFromVM} from './cinder-c-generator';
 export const CB1_FORMAT = 'cb1';
 export const CB1_VERSION = '1.0.0';
 
+export const DEFAULT_PROJECT_CONFIG = Object.freeze({
+    type: 'console',
+    metadata: {
+        appName: 'My Cinder App',
+        version: '1.0.0.0',
+        company: '',
+        description: '',
+        copyright: ''
+    },
+    icon: {
+        mode: 'default',
+        customIconBase64: null
+    },
+    installer: {
+        enabled: true,
+        createDesktopShortcut: true,
+        createStartMenu: true,
+        allowCustomDir: true,
+        licenseText: ''
+    },
+    hideConsole: false
+});
+
+export const normalizeProjectConfig = config => {
+    const source = config && typeof config === 'object' ? config : {};
+    const metadata = source.metadata && typeof source.metadata === 'object' ? source.metadata : {};
+    const icon = source.icon && typeof source.icon === 'object' ? source.icon : {};
+    const installer = source.installer && typeof source.installer === 'object' ? source.installer : {};
+    const version = typeof metadata.version === 'string' ? metadata.version : DEFAULT_PROJECT_CONFIG.metadata.version;
+    if (!/^\d+\.\d+\.\d+\.\d+$/.test(version)) {
+        throw new Error('Invalid project configuration: version must use four numeric components.');
+    }
+    const customIconBase64 = typeof icon.customIconBase64 === 'string' ? icon.customIconBase64 : null;
+    if (customIconBase64 && customIconBase64.length > 7 * 1024 * 1024) {
+        throw new Error('Invalid project configuration: custom icon exceeds the 5 MB limit.');
+    }
+    return {
+        type: source.type === 'desktop' ? 'desktop' : 'console',
+        metadata: {
+            appName: String(metadata.appName || DEFAULT_PROJECT_CONFIG.metadata.appName).slice(0, 120),
+            version,
+            company: String(metadata.company || '').slice(0, 256),
+            description: String(metadata.description || '').slice(0, 512),
+            copyright: String(metadata.copyright || '').slice(0, 256)
+        },
+        icon: {
+            mode: icon.mode === 'custom' && customIconBase64 ? 'custom' : 'default',
+            customIconBase64
+        },
+        installer: {
+            enabled: installer.enabled === undefined ? true : Boolean(installer.enabled),
+            createDesktopShortcut: installer.createDesktopShortcut === undefined ?
+                true : Boolean(installer.createDesktopShortcut),
+            createStartMenu: installer.createStartMenu === undefined ? true : Boolean(installer.createStartMenu),
+            allowCustomDir: installer.allowCustomDir === undefined ? true : Boolean(installer.allowCustomDir),
+            licenseText: String(installer.licenseText || '').slice(0, 20000)
+        },
+        hideConsole: Boolean(source.hideConsole)
+    };
+};
+
 export const normalizeCustomHeaders = customHeaders => {
     if (customHeaders === undefined || customHeaders === null) {
         return [];
@@ -46,7 +107,8 @@ export const serializeCb1Project = ({
     workspace = null,
     language = 'en',
     customHeaders = [],
-    sb3Base64 = null
+    sb3Base64 = null,
+    projectConfig = vm && vm.runtime && vm.runtime.cinderProjectConfig
 }) => {
     const ScratchBlocks = typeof window !== 'undefined' ? window.ScratchBlocks : null;
     let workspaceXml = '';
@@ -66,6 +128,7 @@ export const serializeCb1Project = ({
             sb3Base64: sb3Base64 || null
         },
         customHeaders: headers,
+        projectConfig: normalizeProjectConfig(projectConfig),
         generatedCode: vm ? generateCSourceFromVM(vm) : ''
     }, null, 2);
 };
@@ -87,11 +150,15 @@ export const parseAndValidateCb1 = rawText => {
     if (typeof parsed.cinderVersion !== 'string' || !/^\d+\.\d+\.\d+(-[\w.]+)?$/.test(parsed.cinderVersion.trim())) {
         throw new Error('Invalid .cb1 file: missing or invalid cinderVersion.');
     }
+    if (parsed.cinderVersion.trim() !== CB1_VERSION) {
+        throw new Error(`Unsupported Cinder version "${parsed.cinderVersion.trim()}". Expected "${CB1_VERSION}".`);
+    }
     if (!parsed.workspace || typeof parsed.workspace !== 'object') {
         throw new Error('Invalid .cb1 file: missing workspace state.');
     }
 
     const normalizedHeaders = normalizeCustomHeaders(parsed.customHeaders);
+    const projectConfig = normalizeProjectConfig(parsed.projectConfig);
 
     return {
         ...parsed,
@@ -99,6 +166,7 @@ export const parseAndValidateCb1 = rawText => {
         cinderVersion: parsed.cinderVersion.trim(),
         language: typeof parsed.language === 'string' && parsed.language ? parsed.language : 'en',
         customHeaders: normalizedHeaders,
+        projectConfig,
         generatedCode: typeof parsed.generatedCode === 'string' ? parsed.generatedCode : ''
     };
 };

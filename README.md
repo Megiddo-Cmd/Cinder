@@ -1,16 +1,31 @@
-scratch-gui modified for use in [TurboWarp](https://turbowarp.org/)
+# Cinder
+
+Cinder is a browser-based block-to-C compiler powered by an embedded WebAssembly toolchain.
+
+Projects can be saved as `.cb1` files, which preserve the project workspace and custom headers, or loaded from legacy Scratch `.sb`, `.sb2`, and `.sb3` files.
 
 ## Setup
 
-See https://docs.turbowarp.org/development/getting-started to setup the complete TurboWarp environment.
+Install Node.js and run:
 
-If you just want to play with the GUI then it's the same process as upstream scratch-gui.
+```bash
+npm install
+npm start
+```
+
+Open `http://localhost:8601/` for the Cinder editor.
+
+To produce a production build:
+
+```bash
+npm run webpack
+```
 
 ## License
 
-TurboWarp's modifications to Scratch are licensed under the GNU General Public License v3.0. See LICENSE or https://www.gnu.org/licenses/ for details.
+Cinder modifications are licensed under the GNU General Public License v3.0. See LICENSE or https://www.gnu.org/licenses/ for details. The included virtual machine has its own license in `vm/LICENSE`; third-party dependencies retain their respective licenses.
 
-The following is the original license for scratch-gui, which we are required to retain. This is NOT the license of this project.
+The following license notice for the original Scratch GUI is retained as required. It does not replace the license for Cinder.
 
 ```
 Copyright (c) 2016, Massachusetts Institute of Technology
@@ -27,7 +42,7 @@ Redistribution and use in source and binary forms, with or without modification,
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-src/lib/default-project/dango.svg is based on [Twemoji](https://twemoji.twitter.com/) and is licensed under CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+The Scratch GUI notice above applies to its original files. The Cinder default sprite is `src/lib/default-project/cinder-ember.svg`; third-party code and assets retain their own licenses.
 
 <!--
 

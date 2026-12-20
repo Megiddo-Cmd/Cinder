@@ -64,19 +64,11 @@ const Credits = () => (
                 The {APP_NAME} project is made possible by the work of many volunteers.
             </p>
         </section>
-        {APP_NAME !== 'TurboWarp' && (
-            // Be kind and considerate. Don't remove this :)
-            <section>
-                <h2>TurboWarp</h2>
-                <p>
-                    {APP_NAME} is based on <a href="https://turbowarp.org/">TurboWarp</a>.
-                </p>
-            </section>
-        )}
         <section>
             <h2>Open Source License</h2>
             <p>
-                {APP_NAME} is distributed under the GNU General Public License v3.0 (GPL-3.0) and incorporates upstream components licensed under GPL-3.0 and BSD-3-Clause.
+                {APP_NAME} modifications are distributed under the GNU General Public License v3.0 (GPL-3.0).
+                The virtual machine and third-party components have their own licenses; see the repository license files and dependency notices.
             </p>
         </section>
         <section>

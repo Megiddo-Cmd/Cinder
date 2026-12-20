@@ -1,0 +1,207 @@
+@import "../../css/colors.css";
+
+.modal-content {
+    width: min(52rem, calc(100vw - 2rem));
+    max-height: calc(100vh - 2rem);
+    padding: 0;
+    overflow: hidden;
+    color: #24242a;
+}
+
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.9rem 1.25rem;
+    color: #fff;
+    background: #282830;
+}
+
+.header h2 {
+    margin: 0;
+    font-size: 1.15rem;
+}
+
+.close-button {
+    border: 0;
+    color: #fff;
+    background: transparent;
+    font-size: 1.6rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.body {
+    max-height: calc(100vh - 5rem);
+    padding: 0.75rem 1.25rem 1.25rem;
+    overflow: auto;
+}
+
+.section {
+    padding: 0.8rem 0;
+    border-bottom: 1px solid #e1e1e6;
+}
+
+.section:last-child {
+    border-bottom: 0;
+}
+
+.section h3 {
+    margin: 0 0 0.65rem;
+    color: #303038;
+    font-size: 0.92rem;
+}
+
+.section h3:not(:first-child) {
+    margin-top: 1rem;
+}
+
+.type-choices,
+.target-row,
+.icon-controls,
+.installer-options {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.type-choices label,
+.checkbox-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.86rem;
+}
+
+.fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem 0.85rem;
+}
+
+.fields label,
+.license-label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    font-size: 0.8rem;
+}
+
+.fields input,
+.license-label textarea {
+    min-width: 0;
+    padding: 0.45rem 0.55rem;
+    border: 1px solid #c8c8d0;
+    border-radius: 0.3rem;
+    font: inherit;
+}
+
+.icon-controls {
+    min-height: 3.5rem;
+}
+
+.icon-preview {
+    width: 3rem;
+    height: 3rem;
+    object-fit: contain;
+    border-radius: 0.4rem;
+    background: #f0f0f3;
+}
+
+.upload-label {
+    display: inline-flex;
+    padding: 0.4rem 0.65rem;
+    border: 1px solid #b9b9c3;
+    border-radius: 0.35rem;
+    font-size: 0.82rem;
+    cursor: pointer;
+}
+
+.upload-label input {
+    width: 0;
+    height: 0;
+    opacity: 0;
+    position: absolute;
+}
+
+.license-label {
+    flex: 1 1 100%;
+}
+
+.license-label textarea {
+    min-height: 4rem;
+    resize: vertical;
+}
+
+.primary-button,
+.secondary-button,
+.disabled-target {
+    min-height: 2.2rem;
+    padding: 0.45rem 0.75rem;
+    border-radius: 0.35rem;
+    font: inherit;
+    font-size: 0.84rem;
+}
+
+.primary-button {
+    border: 1px solid #c65422;
+    color: #fff;
+    background: #e66c34;
+    cursor: pointer;
+}
+
+.primary-button:disabled {
+    opacity: 0.65;
+    cursor: wait;
+}
+
+.secondary-button {
+    border: 1px solid #b9b9c3;
+    color: #303038;
+    background: #fff;
+    cursor: pointer;
+}
+
+.disabled-target {
+    border: 1px solid #d5d5da;
+    color: #777780;
+    background: #f4f4f6;
+    cursor: not-allowed;
+}
+
+.progress-area {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    margin-top: 0.75rem;
+    font-size: 0.8rem;
+}
+
+.progress-area progress {
+    width: 100%;
+    accent-color: #e66c34;
+}
+
+.note {
+    margin: 0 0 0.6rem;
+    color: #62626b;
+    font-size: 0.82rem;
+}
+
+.error {
+    margin-top: 0.6rem;
+    color: #9e2d20;
+    font-size: 0.82rem;
+}
+
+@media (max-width: 640px) {
+    .fields {
+        grid-template-columns: 1fr;
+    }
+
+    .body {
+        padding-right: 0.85rem;
+        padding-left: 0.85rem;
+    }
+}

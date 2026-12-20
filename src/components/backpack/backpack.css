@@ -2,7 +2,7 @@
 @import "../../css/colors.css";
 
 .backpack-container {
-    flex-shrink: 1;
+    flex-shrink: 0;
     position: relative;
 }
 
@@ -95,7 +95,40 @@
 }
 
 .console-drawer {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
     border-right: 1px solid $ui-black-transparent;
+    overflow: hidden;
+}
+
+.console-resize-handle {
+    position: relative;
+    z-index: 1;
+    flex: 0 0 0.5rem;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    border-top: 1px solid #45454b;
+    background: #222228;
+    cursor: ns-resize;
+    touch-action: none;
+}
+
+.console-resize-handle:after {
+    content: "";
+    position: absolute;
+    top: 0.2rem;
+    left: calc(50% - 1rem);
+    width: 2rem;
+    height: 2px;
+    border-radius: 2px;
+    background: #888892;
+}
+
+.console-resize-handle:focus-visible {
+    outline: 2px solid #ff8a50;
+    outline-offset: -2px;
 }
 
 .backpack-list {

@@ -55,9 +55,12 @@ const Backpack = ({
     hasUnreadConsole,
     intl,
     loading,
+    consoleHeight,
     showMore,
     vm,
     onSelectPanel,
+    onConsoleResizeStart,
+    onConsoleResizeBy,
     onToggle,
     onDelete,
     onRename,
@@ -143,7 +146,24 @@ const Backpack = ({
             )}
             {expanded ? (
                 showConsolePanel && vm ? (
-                    <div className={styles.consoleDrawer}>
+                    <div
+                        className={styles.consoleDrawer}
+                        style={{height: consoleHeight}}
+                    >
+                        <button
+                            aria-label="Resize console drawer"
+                            aria-orientation="horizontal"
+                            className={styles.consoleResizeHandle}
+                            onKeyDown={event => {
+                                if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+                                    event.preventDefault();
+                                    onConsoleResizeBy(event.key === 'ArrowUp' ? 24 : -24);
+                                }
+                            }}
+                            onMouseDown={onConsoleResizeStart}
+                            role="separator"
+                            type="button"
+                        />
                         <CinderConsole
                             docked
                             vm={vm}
@@ -243,6 +263,7 @@ Backpack.propTypes = {
     expanded: PropTypes.bool,
     graphicsEnabled: PropTypes.bool,
     hasUnreadConsole: PropTypes.bool,
+    consoleHeight: PropTypes.number,
     intl: intlShape,
     loading: PropTypes.bool,
     onDelete: PropTypes.func,
@@ -250,6 +271,8 @@ Backpack.propTypes = {
     onMore: PropTypes.func,
     onMouseEnter: PropTypes.func,
     onMouseLeave: PropTypes.func,
+    onConsoleResizeBy: PropTypes.func,
+    onConsoleResizeStart: PropTypes.func,
     onSelectPanel: PropTypes.func,
     onToggle: PropTypes.func,
     showMore: PropTypes.bool,
@@ -265,6 +288,7 @@ Backpack.defaultProps = {
     expanded: false,
     graphicsEnabled: false,
     hasUnreadConsole: false,
+    consoleHeight: 220,
     loading: false,
     showMore: false,
     onMore: null,

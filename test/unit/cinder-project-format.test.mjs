@@ -34,11 +34,42 @@ test('serializeCb1Project and parseAndValidateCb1 round-trip project and customH
     assert.equal(parsed.format, CB1_FORMAT);
     assert.equal(parsed.cinderVersion, CB1_VERSION);
     assert.equal(parsed.language, 'ko');
+    assert.equal(parsed.projectConfig.type, 'console');
+    assert.equal(parsed.projectConfig.metadata.version, '1.0.0.0');
     assert.equal(parsed.customHeaders.length, 1);
     assert.deepEqual(parsed.customHeaders[0], {filename: 'math_ext.h', content: '#define ANSWER 42\n'});
     assert.match(parsed.generatedCode, /#include <stdio\.h>/);
     assert.match(parsed.generatedCode, /int main\(void\)/);
     assert.deepEqual(Array.from(base64ToUint8Array(parsed.workspace.sb3Base64)), [1, 2, 3, 4]);
+});
+
+test('project settings survive CB1 serialization and version validation', () => {
+    const config = {
+        type: 'desktop',
+        metadata: {
+            appName: 'Ember',
+            version: '2.3.4.5',
+            company: 'Cinder Labs',
+            description: 'Demo',
+            copyright: 'Copyright 2026'
+        },
+        icon: {mode: 'custom', customIconBase64: 'data:image/png;base64,AAAA'},
+        installer: {
+            enabled: false,
+            createDesktopShortcut: false,
+            createStartMenu: true,
+            allowCustomDir: false,
+            licenseText: 'Terms'
+        },
+        hideConsole: true
+    };
+    const raw = serializeCb1Project({vm: null, projectConfig: config});
+    const parsed = parseAndValidateCb1(raw);
+    assert.deepEqual(parsed.projectConfig, config);
+    assert.throws(() => serializeCb1Project({
+        vm: null,
+        projectConfig: {...config, metadata: {...config.metadata, version: '1.2'}}
+    }), /four numeric components/);
 });
 
 test('parseAndValidateCb1 normalizes dictionary-form customHeaders', () => {
@@ -64,4 +95,9 @@ test('parseAndValidateCb1 rejects malformed JSON and invalid formats', () => {
     assert.throws(() => parseAndValidateCb1(JSON.stringify({format: 'sb3', cinderVersion: '1.0.0', workspace: {}})), /Unsupported project format/);
     assert.throws(() => parseAndValidateCb1(JSON.stringify({format: 'cb1', cinderVersion: 'bad', workspace: {}})), /cinderVersion/);
     assert.throws(() => parseAndValidateCb1(JSON.stringify({format: 'cb1', cinderVersion: '1.0.0'})), /workspace/);
+    assert.throws(() => parseAndValidateCb1(JSON.stringify({
+        format: 'cb1',
+        cinderVersion: '1.1.0',
+        workspace: {}
+    })), /Unsupported Cinder version/);
 });

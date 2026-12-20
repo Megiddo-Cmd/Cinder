@@ -40,6 +40,10 @@ class Backpack extends React.Component {
             'handleToggle',
             'handleSelectPanel',
             'handleConsoleWrite',
+            'handleConsoleResizeStart',
+            'handleConsoleResizeMove',
+            'handleConsoleResizeEnd',
+            'handleConsoleResizeBy',
             'handleDelete',
             'handleRename',
             'getBackpackAssetURL',
@@ -62,6 +66,7 @@ class Backpack extends React.Component {
             loading: false,
             expanded: false,
             activePanel: props.graphicsEnabled ? 'console' : 'backpack',
+            consoleHeight: 220,
             hasUnreadConsole: false,
             contents: []
         };
@@ -95,13 +100,15 @@ class Backpack extends React.Component {
                 }
             });
         } else if (prevProps.graphicsEnabled && !this.props.graphicsEnabled) {
-            this.setState({
+            this.setState(prevState => ({
                 activePanel: 'backpack',
+                expanded: prevState.activePanel === 'console' ? false : prevState.expanded,
                 hasUnreadConsole: false
-            });
+            }));
         }
     }
     componentWillUnmount () {
+        this.handleConsoleResizeEnd();
         this.props.vm.removeListener('BLOCK_DRAG_END', this.handleBlockDragEnd);
         this.props.vm.removeListener('BLOCK_DRAG_UPDATE', this.handleBlockDragUpdate);
         if (this.props.vm.runtime) {
@@ -109,11 +116,46 @@ class Backpack extends React.Component {
         }
     }
     handleConsoleWrite (text) {
+        if (text === '') {
+            this.setState({hasUnreadConsole: false});
+            return;
+        }
         if (!text) return;
         const isViewingConsole = this.state.expanded && this.state.activePanel === 'console';
         if (!isViewingConsole && !this.state.hasUnreadConsole) {
             this.setState({hasUnreadConsole: true});
         }
+    }
+    handleConsoleResizeStart (event) {
+        event.preventDefault();
+        this.consoleResizeStart = {
+            y: event.clientY,
+            height: this.state.consoleHeight
+        };
+        document.addEventListener('mousemove', this.handleConsoleResizeMove);
+        document.addEventListener('mouseup', this.handleConsoleResizeEnd);
+    }
+    handleConsoleResizeMove (event) {
+        if (!this.consoleResizeStart) return;
+        const maxHeight = Math.min(640, Math.floor(window.innerHeight * 0.7));
+        const height = Math.max(120, Math.min(
+            maxHeight,
+            this.consoleResizeStart.height + this.consoleResizeStart.y - event.clientY
+        ));
+        this.setState({consoleHeight: height});
+    }
+    handleConsoleResizeEnd () {
+        if (!this.consoleResizeStart) return;
+        this.consoleResizeStart = null;
+        document.removeEventListener('mousemove', this.handleConsoleResizeMove);
+        document.removeEventListener('mouseup', this.handleConsoleResizeEnd);
+        window.dispatchEvent(new Event('resize'));
+    }
+    handleConsoleResizeBy (amount) {
+        const maxHeight = Math.min(640, Math.floor(window.innerHeight * 0.7));
+        this.setState(prevState => ({
+            consoleHeight: Math.max(120, Math.min(maxHeight, prevState.consoleHeight + amount))
+        }), () => window.dispatchEvent(new Event('resize')));
     }
     getBackpackAssetURL (asset) {
         return `${this.props.host}/${asset.assetId}.${asset.dataFormat}`;
@@ -330,6 +372,7 @@ class Backpack extends React.Component {
                 error={this.state.error}
                 expanded={this.state.expanded}
                 graphicsEnabled={this.props.graphicsEnabled}
+                consoleHeight={this.state.consoleHeight}
                 hasUnreadConsole={this.state.hasUnreadConsole}
                 loading={this.state.loading}
                 showMore={this.state.moreToLoad}
@@ -341,6 +384,8 @@ class Backpack extends React.Component {
                 onMouseEnter={this.handleMouseEnter}
                 onMouseLeave={this.handleMouseLeave}
                 onSelectPanel={this.handleSelectPanel}
+                onConsoleResizeStart={this.handleConsoleResizeStart}
+                onConsoleResizeBy={this.handleConsoleResizeBy}
                 onToggle={this.props.host ? this.handleToggle : null}
             />
         );

@@ -163,7 +163,7 @@ const SBFileUploaderHOC = function (WrappedComponent) {
                     // Don't update file handle until after confirming replace.
                     const handle = thisFileInput.handle;
                     if (handle) {
-                        if (this.fileToUpload.name.endsWith('.cb1') || this.fileToUpload.name.endsWith('.sb3')) {
+                        if (/\.cb1$/i.test(this.fileToUpload.name)) {
                             this.props.onSetFileHandle(handle);
                         } else {
                             this.props.onSetFileHandle(null);
@@ -220,14 +220,20 @@ const SBFileUploaderHOC = function (WrappedComponent) {
                         if (filename && filename.toLowerCase().endsWith('.cb1')) {
                             const rawText = new TextDecoder().decode(data);
                             const parsed = parseAndValidateCb1(rawText);
+                            if (this.props.vm.runtime) {
+                                this.props.vm.runtime.cinderProjectConfig = parsed.projectConfig;
+                                this.props.vm.runtime.emit(
+                                    'CINDER_PROJECT_CONFIG_CHANGED',
+                                    parsed.projectConfig
+                                );
+                            }
                             const restoreHeaders = () => {
                                 const restoredHeaders = parsed.customHeaders || [];
                                 const locale = (this.props.intl && this.props.intl.locale) || parsed.language || 'en';
                                 syncCustomHeadersToVM(this.props.vm, restoredHeaders, locale);
-                                if (this.props.vm.runtime) {
-                                    this.props.vm.runtime.emit('CINDER_CUSTOM_HEADERS_CHANGED', restoredHeaders);
-                                }
+                                return restoredHeaders;
                             };
+                            const restoredHeaders = restoreHeaders();
                             let loadPromise = Promise.resolve();
                             if (parsed.workspace.sb3Base64) {
                                 loadPromise = this.props.vm.loadProject(
@@ -246,7 +252,11 @@ const SBFileUploaderHOC = function (WrappedComponent) {
                                 AddonHooks.blocklyWorkspace.clear();
                                 window.ScratchBlocks.Xml.domToWorkspace(dom, AddonHooks.blocklyWorkspace);
                             }
-                            return loadPromise.then(restoreHeaders);
+                            return loadPromise.then(() => {
+                                if (this.props.vm.runtime) {
+                                    this.props.vm.runtime.emit('CINDER_CUSTOM_HEADERS_CHANGED', restoredHeaders);
+                                }
+                            });
                         }
                         return this.props.vm.loadProject(data);
                     })
@@ -255,7 +265,9 @@ const SBFileUploaderHOC = function (WrappedComponent) {
                             const uploadedProjectTitle = this.getProjectTitleFromFilename(filename);
                             this.props.onSetProjectTitle(uploadedProjectTitle);
                         }
-                        this.props.vm.renderer.draw();
+                        if (this.props.vm.renderer && typeof this.props.vm.renderer.draw === 'function') {
+                            this.props.vm.renderer.draw();
+                        }
                         loadingSuccess = true;
                     })
                     .catch(error => {

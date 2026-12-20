@@ -56,6 +56,7 @@ import {generateCSourceFromVM, downloadFile} from '../../lib/cinder-c-generator'
 import {compileCToWasm} from '../../lib/cinder-wasm-compiler';
 import {syncCustomHeadersToVM} from '../../lib/cinder-custom-headers';
 import CinderHeaderModal from '../cinder-header-modal/cinder-header-modal.jsx';
+import CinderExportModal from '../cinder-export-modal/cinder-export-modal.jsx';
 import {
     openAboutMenu,
     closeAboutMenu,
@@ -83,6 +84,7 @@ import {
     closeErrorsMenu
 } from '../../reducers/menus';
 import {setFileHandle} from '../../reducers/tw.js';
+import {normalizeProjectConfig} from '../../lib/cinder-project-format';
 
 import collectMetadata from '../../lib/collect-metadata';
 
@@ -204,8 +206,10 @@ class MenuBar extends React.Component {
     constructor (props) {
         super(props);
         this.state = {
-            headerModalOpen: false
+            headerModalOpen: false,
+            exportModalMode: null
         };
+        this.lastGraphicsEnabled = null;
         bindAll(this, [
             'handleClickSeeInside',
             'handleClickNew',
@@ -227,14 +231,25 @@ class MenuBar extends React.Component {
             'handleDownloadWasm',
             'handleOpenHeaderModal',
             'handleCloseHeaderModal',
-            'handleSaveCustomHeaders'
+            'handleSaveCustomHeaders',
+            'handleOpenExportModal',
+            'handleCloseExportModal',
+            'handleOpenProjectSettings',
+            'handleGraphicsExtensionsChanged'
         ]);
     }
     componentDidMount () {
         document.addEventListener('keydown', this.handleKeyPress);
+        if (this.props.vm && this.props.vm.runtime) {
+            this.props.vm.runtime.on('CINDER_EXTENSIONS_CHANGED', this.handleGraphicsExtensionsChanged);
+            this.handleGraphicsExtensionsChanged();
+        }
     }
     componentWillUnmount () {
         document.removeEventListener('keydown', this.handleKeyPress);
+        if (this.props.vm && this.props.vm.runtime) {
+            this.props.vm.runtime.removeListener('CINDER_EXTENSIONS_CHANGED', this.handleGraphicsExtensionsChanged);
+        }
     }
     handleClickNew () {
         // if the project is dirty, and user owns the project, we will autosave.
@@ -291,7 +306,8 @@ class MenuBar extends React.Component {
         if (!this.props.vm) return;
         const cSource = generateCSourceFromVM(this.props.vm);
         try {
-            const wasmBytes = compileCToWasm(cSource);
+            const memFS = (this.props.vm.runtime && this.props.vm.runtime.cinderMemFS) || {};
+            const wasmBytes = compileCToWasm(cSource, memFS);
             const safeName = (this.props.projectTitle || 'main').replace(/[^a-zA-Z0-9_-]/g, '_') || 'main';
             downloadFile(`${safeName}.wasm`, wasmBytes, 'application/wasm');
         } catch (err) {
@@ -305,6 +321,32 @@ class MenuBar extends React.Component {
     }
     handleCloseHeaderModal () {
         this.setState({headerModalOpen: false});
+    }
+    handleOpenExportModal () {
+        this.setState({exportModalMode: 'export'});
+    }
+    handleCloseExportModal () {
+        this.setState({exportModalMode: null});
+    }
+    handleOpenProjectSettings () {
+        this.setState({exportModalMode: 'settings'});
+    }
+    handleGraphicsExtensionsChanged () {
+        const runtime = this.props.vm && this.props.vm.runtime;
+        if (!runtime) return;
+        const graphicsEnabled = Boolean(runtime.cinderGraphicsEnabled);
+        const shouldRecommend = graphicsEnabled && this.lastGraphicsEnabled !== true;
+        this.lastGraphicsEnabled = graphicsEnabled;
+        if (!shouldRecommend) return;
+        const current = normalizeProjectConfig(runtime.cinderProjectConfig);
+        if (current.type === 'desktop') return;
+        const recommended = normalizeProjectConfig({
+            ...current,
+            type: 'desktop',
+            hideConsole: true
+        });
+        runtime.cinderProjectConfig = recommended;
+        runtime.emit('CINDER_PROJECT_CONFIG_CHANGED', recommended);
     }
     handleSaveCustomHeaders (headers) {
         if (this.props.vm && this.props.vm.runtime &&
@@ -733,6 +775,15 @@ class MenuBar extends React.Component {
                                         </MenuSection>
                                     )}
                                     <MenuSection>
+                                        <MenuItem onClick={this.handleOpenProjectSettings}>
+                                            <FormattedMessage
+                                                defaultMessage="Project settings"
+                                                description="Open Cinder project configuration settings"
+                                                id="cinder.menuBar.projectSettings"
+                                            />
+                                        </MenuItem>
+                                    </MenuSection>
+                                    <MenuSection>
                                         <MenuItem onClick={this.handleDownloadCSource}>
                                             <FormattedMessage
                                                 defaultMessage="Download C source (.c)"
@@ -979,6 +1030,16 @@ class MenuBar extends React.Component {
                                 />
                             </span>
                         </div>
+                        <Button
+                            className={styles.menuBarButton}
+                            onClick={this.handleOpenExportModal}
+                        >
+                            <FormattedMessage
+                                defaultMessage="Export"
+                                description="Open Cinder export options"
+                                id="cinder.menuBar.export"
+                            />
+                        </Button>
                         <div
                             className={classNames(styles.menuBarItem, styles.hoverable)}
                             onClick={this.handleOpenHeaderModal}
@@ -996,6 +1057,15 @@ class MenuBar extends React.Component {
                                 headers={(this.props.vm && this.props.vm.runtime && this.props.vm.runtime.cinderCustomHeaders) || []}
                                 onClose={this.handleCloseHeaderModal}
                                 onSaveHeaders={this.handleSaveCustomHeaders}
+                            />
+                        ) : null}
+                        {this.state.exportModalMode ? (
+                            <CinderExportModal
+                                locale={this.props.locale}
+                                projectTitle={this.props.projectTitle}
+                                settingsOnly={this.state.exportModalMode === 'settings'}
+                                vm={this.props.vm}
+                                onClose={this.handleCloseExportModal}
                             />
                         ) : null}
                     </div>

@@ -84,6 +84,8 @@ class Stage extends React.Component {
             // tw: handle changes to high quality pen
             this.props.vm.renderer.on('UseHighQualityRenderChanged', this.props.onHighQualityPenChanged);
         }
+        this.canvas.tabIndex = 0;
+        this.canvas.setAttribute('aria-label', 'Cinder graphics canvas');
         this.props.vm.attachV2BitmapAdapter(new V2BitmapAdapter());
     }
     componentDidMount () {

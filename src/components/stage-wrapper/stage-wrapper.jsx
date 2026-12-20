@@ -1,6 +1,7 @@
 import PropTypes from 'prop-types';
 import React from 'react';
 import classNames from 'classnames';
+import {FormattedMessage} from 'react-intl';
 import VM from 'scratch-vm';
 
 import Box from '../box/box.jsx';
@@ -9,6 +10,8 @@ import StageHeader from '../../containers/stage-header.jsx';
 import Stage from '../../containers/stage.jsx';
 import Loader from '../loader/loader.jsx';
 import CinderConsole from '../cinder-console/cinder-console.jsx';
+import {useCinderGraphicsFrame} from '../../lib/use-cinder-graphics';
+import emberMascot from '../../lib/default-project/cinder-ember.svg';
 
 import styles from './stage-wrapper.css';
 
@@ -23,6 +26,7 @@ const StageWrapperComponent = function (props) {
         stageSize,
         vm
     } = props;
+    const hasGraphicsFrame = useCinderGraphicsFrame(vm);
 
     return (
         <Box
@@ -44,14 +48,33 @@ const StageWrapperComponent = function (props) {
                 />
             </Box>
             <Box className={styles.stageCanvasWrapper}>
-                {
-                    !graphicsEnabled ? <CinderConsole vm={vm} /> : isRendererSupported ?
-                        <Stage
-                            stageSize={stageSize}
-                            vm={vm}
-                        /> :
-                        null
-                }
+                {!graphicsEnabled ? <CinderConsole vm={vm} /> : (
+                    <React.Fragment>
+                        {isRendererSupported ? (
+                            <Stage
+                                stageSize={stageSize}
+                                vm={vm}
+                            />
+                        ) : null}
+                        {!hasGraphicsFrame ? (
+                            <div className={styles.graphicsPlaceholder}>
+                                <img
+                                    alt=""
+                                    className={styles.graphicsMascot}
+                                    draggable={false}
+                                    src={emberMascot}
+                                />
+                                <p>
+                                    <FormattedMessage
+                                        defaultMessage="Press Run to start the graphics window."
+                                        description="Placeholder message shown before starting a graphics project"
+                                        id="cinder.graphics.placeholder"
+                                    />
+                                </p>
+                            </div>
+                        ) : null}
+                    </React.Fragment>
+                )}
             </Box>
             {loading ? (
                 <Loader isFullScreen={isFullScreen} />

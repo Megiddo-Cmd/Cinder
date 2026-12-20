@@ -11,3 +11,15 @@ export const useCinderGraphics = vm => {
     }, [vm]);
     return enabled;
 };
+
+export const useCinderGraphicsFrame = vm => {
+    const [hasFrame, setHasFrame] = useState(Boolean(vm && vm.runtime.cinderGraphicsHasFrame));
+    useEffect(() => {
+        if (!vm) return undefined;
+        const update = visible => setHasFrame(Boolean(visible));
+        update(vm.runtime.cinderGraphicsHasFrame);
+        vm.runtime.on('CINDER_GRAPHICS_FRAME', update);
+        return () => vm.runtime.removeListener('CINDER_GRAPHICS_FRAME', update);
+    }, [vm]);
+    return hasFrame;
+};

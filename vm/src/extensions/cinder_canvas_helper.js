@@ -1,4 +1,6 @@
 const StageLayering = require('../engine/stage-layering');
+const STAGE_WIDTH = 480;
+const STAGE_HEIGHT = 360;
 
 class CinderStageCanvas {
     constructor (runtime, width = 480, height = 360, extensionId = null) {
@@ -8,9 +10,12 @@ class CinderStageCanvas {
         this.height = height;
         this.canvas = null;
         this.ctx = null;
+        this.displayCanvas = null;
+        this.displayCtx = null;
         this.skinId = -1;
         this.drawableId = -1;
         this._rafId = null;
+        this._frameGeneration = 0;
 
         this.stop = this.stop.bind(this);
         this.dispose = this.dispose.bind(this);
@@ -43,20 +48,36 @@ class CinderStageCanvas {
             this.canvas.width = 0;
             this.canvas.height = 0;
         }
+        if (releaseContext && this.displayCanvas) {
+            this.displayCanvas.width = 0;
+            this.displayCanvas.height = 0;
+        }
+    }
+
+    _setFrameVisible (visible) {
+        if (!this.runtime || this.runtime.cinderGraphicsHasFrame === visible) return;
+        this.runtime.cinderGraphicsHasFrame = visible;
+        this.runtime.emit('CINDER_GRAPHICS_FRAME', visible);
     }
 
     stop () {
-        if (this._rafId !== null && typeof cancelAnimationFrame === 'function') {
-            cancelAnimationFrame(this._rafId);
+        this._frameGeneration++;
+        if (this._rafId !== null) {
+            if (typeof cancelAnimationFrame === 'function') {
+                cancelAnimationFrame(this._rafId);
+            }
             this._rafId = null;
         }
         this._resetContext(false);
+        this.present(false);
     }
 
     scheduleFrame (callback) {
         this.stop();
         if (typeof requestAnimationFrame === 'function') {
+            const generation = this._frameGeneration;
             this._rafId = requestAnimationFrame(ts => {
+                if (generation !== this._frameGeneration) return;
                 this._rafId = null;
                 callback(ts);
             });
@@ -80,18 +101,41 @@ class CinderStageCanvas {
         return this.ctx;
     }
 
-    present () {
+    present (visible = true) {
         const renderer = this.runtime && this.runtime.renderer;
         if (!renderer || !this.canvas) return;
 
+        if (!this.displayCanvas && typeof document !== 'undefined') {
+            this.displayCanvas = document.createElement('canvas');
+            this.displayCtx = this.displayCanvas.getContext('2d');
+        }
+        if (!this.displayCanvas || !this.displayCtx) return;
+        this.displayCanvas.width = STAGE_WIDTH;
+        this.displayCanvas.height = STAGE_HEIGHT;
+        this.displayCtx.fillStyle = '#111111';
+        this.displayCtx.fillRect(0, 0, STAGE_WIDTH, STAGE_HEIGHT);
+        if (visible && this.canvas.width && this.canvas.height) {
+            const scale = Math.min(STAGE_WIDTH / this.canvas.width, STAGE_HEIGHT / this.canvas.height);
+            const width = this.canvas.width * scale;
+            const height = this.canvas.height * scale;
+            this.displayCtx.drawImage(
+                this.canvas,
+                (STAGE_WIDTH - width) / 2,
+                (STAGE_HEIGHT - height) / 2,
+                width,
+                height
+            );
+        }
+
         if (this.skinId === -1) {
-            this.skinId = renderer.createBitmapSkin(this.canvas, 1);
+            this.skinId = renderer.createBitmapSkin(this.displayCanvas, 1);
             this.drawableId = renderer.createDrawable(StageLayering.PEN_LAYER);
             renderer.updateDrawableSkinId(this.drawableId, this.skinId);
         } else {
-            renderer.updateBitmapSkin(this.skinId, this.canvas, 1);
+            renderer.updateBitmapSkin(this.skinId, this.displayCanvas, 1);
         }
         this.runtime.requestRedraw();
+        this._setFrameVisible(visible);
     }
 
     dispose () {
@@ -115,6 +159,9 @@ class CinderStageCanvas {
         this.skinId = -1;
         this.canvas = null;
         this.ctx = null;
+        this.displayCanvas = null;
+        this.displayCtx = null;
+        this._setFrameVisible(false);
     }
 }
 
