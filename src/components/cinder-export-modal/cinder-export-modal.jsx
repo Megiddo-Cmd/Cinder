@@ -24,6 +24,7 @@ import {
     XCODE_LANGUAGE_MODES
 } from '../../lib/cinder-xcode-export';
 import emberMascot from '../../lib/default-project/cinder-ember.svg';
+import CinderGLExtension from '../../../vm/src/extensions/cinder_cindergl/index.js';
 import styles from './cinder-export-modal.css';
 
 const installerOptionMessages = defineMessages({
@@ -169,7 +170,9 @@ const CinderExportModal = ({intl, locale, onClose, projectTitle, settingsOnly, v
     const [progress, setProgress] = useState(0);
     const [status, setStatus] = useState('');
     const [error, setError] = useState('');
-    const [xcodeLanguage, setXcodeLanguage] = useState('c');
+    const [xcodeLanguage, setXcodeLanguage] = useState(() =>
+        (vm.runtime.cinderXcodePreferences && vm.runtime.cinderXcodePreferences.language) || 'c'
+    );
     const [xcodeDeploymentTarget, setXcodeDeploymentTarget] = useState('13.0');
     const [xcodeArchitecture, setXcodeArchitecture] = useState('universal');
     const [xcodePlatform, setXcodePlatform] = useState('macos');
@@ -208,14 +211,13 @@ const CinderExportModal = ({intl, locale, onClose, projectTitle, settingsOnly, v
     useEffect(() => {
         const host = previewCanvasHost.current;
         if (xcodePlatform !== 'ios' || !host) return undefined;
-        const extension = vm.runtime && vm.runtime._cinderGLExtension;
         let active = true;
+        const previewRenderer = CinderGLExtension.createPreview(vm.runtime);
         setPreviewCinderGLReady(false);
-        if (!extension) return () => { active = false; };
 
-        Promise.resolve(extension.renderProject()).then(() => {
+        Promise.resolve(previewRenderer.renderProject()).then(() => {
             if (!active) return;
-            const canvas = extension.surface && extension.surface.canvas;
+            const canvas = previewRenderer.surface && previewRenderer.surface.canvas;
             if (!canvas) return;
             host.appendChild(canvas);
             setPreviewCinderGLReady(true);
@@ -224,10 +226,19 @@ const CinderExportModal = ({intl, locale, onClose, projectTitle, settingsOnly, v
         });
         return () => {
             active = false;
-            const canvas = extension.surface && extension.surface.canvas;
-            if (canvas && canvas.parentNode === host) host.removeChild(canvas);
+            previewRenderer.disposePreview();
+            while (host.firstChild) host.removeChild(host.firstChild);
         };
     }, [vm, xcodePlatform, previewDevice]);
+
+    const updateXcodeLanguage = value => {
+        setXcodeLanguage(value);
+        vm.runtime.cinderXcodePreferences = {
+            ...(vm.runtime.cinderXcodePreferences || {}),
+            language: value
+        };
+        vm.runtime.emit('CINDER_XCODE_PREFERENCES_CHANGED', vm.runtime.cinderXcodePreferences);
+    };
 
     const applyConfig = next => {
         const normalized = normalizeProjectConfig(next);
@@ -503,7 +514,7 @@ const CinderExportModal = ({intl, locale, onClose, projectTitle, settingsOnly, v
                                     </select>
                                 </React.Fragment> : null}
                                 <label htmlFor="cinder-xcode-language"><FormattedMessage defaultMessage="Source language" description="Xcode export source language" id="cinder.export.xcodeLanguage" /></label>
-                                <select id="cinder-xcode-language" value={xcodeLanguage} onChange={event => setXcodeLanguage(event.target.value)}>
+                                <select id="cinder-xcode-language" value={xcodeLanguage} onChange={event => updateXcodeLanguage(event.target.value)}>
                                     {Object.entries(XCODE_LANGUAGE_MODES).map(([value, mode]) => (
                                         <option key={value} value={value}>{mode.label}</option>
                                     ))}
@@ -532,12 +543,11 @@ const CinderExportModal = ({intl, locale, onClose, projectTitle, settingsOnly, v
                                     <div className={styles.iosAppHeader}>{xcodeProductName || 'Cinder App'}</div>
                                     <div className={`${styles.iosStage} ${previewDevice === 'ipad' ? styles.iosStageTablet : ''}`}>
                                         <div ref={previewCanvasHost} className={styles.iosCinderGLCanvas} />
-                                        {!previewCinderGLReady ? <span>{vm.runtime._cinderGLExtension ?
-                                            'Preparing CinderGL scene…' : 'Load CinderGL from the Extensions tab to preview its scene.'}</span> : null}
+                                        {!previewCinderGLReady ? <span>{'Preparing CinderGL scene preview…'}</span> : null}
                                     </div>
                                     <div className={styles.iosTabBar}>{'Home / Projects / Settings'}</div>
                                 </div>
-                                <p className={styles.note}>{'The stage is drawn by the loaded browser CinderGL renderer. This lightweight layout preview is not an iOS simulator and does not execute the generated app.'}</p>
+                                <p className={styles.note}>{'The stage is rendered by an isolated CinderGL preview instance from a project snapshot; it does not load the extension or change the VM stage. This lightweight layout preview is not an iOS simulator and does not execute the generated app.'}</p>
                             </div> : null}
                             <p className={styles.note}>{xcodePlatform === 'ios' ?
                                 'This exports an iOS app target. Build and run it with Xcode on macOS; device signing may be required. Native CinderGL renders into the app-owned stage view.' :

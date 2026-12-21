@@ -397,3 +397,83 @@ test('CinderGL backend block emits an explicit backend call', () => {
     const wasmSource = generateCSourceFromVM(vm, {wasm: true});
     assert.match(wasmSource, /cinder_graphics\(3, 26, 2\)/);
 });
+
+test('CinderGL preview renders an isolated project snapshot without loading the extension', async () => {
+    const previousDocument = globalThis.document;
+    const previousImage = globalThis.Image;
+    let drawCalls = 0;
+    let disposed = false;
+    const context = {
+        clearRect: () => {},
+        save: () => {},
+        restore: () => {},
+        fillRect: () => {},
+        translate: () => {},
+        rotate: () => {},
+        scale: () => {},
+        drawImage: () => { drawCalls++; }
+    };
+    globalThis.document = {
+        createElement: () => ({
+            width: 0,
+            height: 0,
+            getContext: () => context,
+            remove: () => { disposed = true; }
+        })
+    };
+    globalThis.Image = class MockImage {
+        set src (value) {
+            this.naturalWidth = 20;
+            this.naturalHeight = 20;
+            this.onload();
+        }
+    };
+
+    try {
+        const costume = name => ({
+            name,
+            bitmapResolution: 1,
+            rotationCenterX: 10,
+            rotationCenterY: 10,
+            asset: {encodeDataURI: () => 'data:image/png;base64,AA=='}
+        });
+        const stage = {
+            isStage: true,
+            getCostumes: () => [costume('Backdrop')],
+            currentCostume: 0
+        };
+        const sprite = {
+            name: 'Sprite1',
+            x: 12,
+            y: -4,
+            size: 100,
+            direction: 90,
+            visible: true,
+            currentCostume: 0,
+            getCostumes: () => [costume('Costume1')],
+            getLayerOrder: () => 1,
+            effects: {}
+        };
+        const registeredExtension = {loadedByUser: true};
+        const runtime = {
+            targets: [stage, sprite],
+            _cinderGLExtension: registeredExtension
+        };
+        const preview = CinderGLExtension.createPreview(runtime);
+
+        assert.equal(preview.previewOnly, true);
+        assert.equal(runtime._cinderGLExtension, registeredExtension);
+        await preview.renderProject();
+
+        assert.equal(drawCalls, 2, 'the backdrop and sprite costume are drawn');
+        assert.equal(sprite.x, 12, 'preview rendering does not mutate VM sprite position');
+        assert.equal(sprite.y, -4);
+        assert.ok(preview.surface.canvas, 'preview owns a separate canvas');
+        preview.disposePreview();
+        assert.equal(preview.surface.canvas, null);
+        assert.equal(disposed, true);
+    } finally {
+        globalThis.document = previousDocument;
+        globalThis.Image = previousImage;
+    }
+});

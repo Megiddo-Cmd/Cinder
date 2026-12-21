@@ -232,13 +232,19 @@ class MenuBar extends React.Component {
             'handleOpenExportModal',
             'handleCloseExportModal',
             'handleOpenProjectSettings',
-            'handleGraphicsExtensionsChanged'
+            'handleGraphicsExtensionsChanged',
+            'handleProjectConfigChanged',
+            'handleXcodePreferencesChanged',
+            'handleTopbarProjectTypeChange',
+            'handleTopbarXcodeLanguageChange'
         ]);
     }
     componentDidMount () {
         document.addEventListener('keydown', this.handleKeyPress);
         if (this.props.vm && this.props.vm.runtime) {
             this.props.vm.runtime.on('CINDER_EXTENSIONS_CHANGED', this.handleGraphicsExtensionsChanged);
+            this.props.vm.runtime.on('CINDER_PROJECT_CONFIG_CHANGED', this.handleProjectConfigChanged);
+            this.props.vm.runtime.on('CINDER_XCODE_PREFERENCES_CHANGED', this.handleXcodePreferencesChanged);
             this.handleGraphicsExtensionsChanged();
         }
     }
@@ -246,7 +252,32 @@ class MenuBar extends React.Component {
         document.removeEventListener('keydown', this.handleKeyPress);
         if (this.props.vm && this.props.vm.runtime) {
             this.props.vm.runtime.removeListener('CINDER_EXTENSIONS_CHANGED', this.handleGraphicsExtensionsChanged);
+            this.props.vm.runtime.removeListener('CINDER_PROJECT_CONFIG_CHANGED', this.handleProjectConfigChanged);
+            this.props.vm.runtime.removeListener('CINDER_XCODE_PREFERENCES_CHANGED', this.handleXcodePreferencesChanged);
         }
+    }
+    handleProjectConfigChanged () {
+        this.forceUpdate();
+    }
+    handleXcodePreferencesChanged () {
+        this.forceUpdate();
+    }
+    handleTopbarProjectTypeChange (event) {
+        const runtime = this.props.vm && this.props.vm.runtime;
+        if (!runtime) return;
+        const current = normalizeProjectConfig(runtime.cinderProjectConfig);
+        const next = normalizeProjectConfig({...current, type: event.target.value});
+        runtime.cinderProjectConfig = next;
+        runtime.emit('CINDER_PROJECT_CONFIG_CHANGED', next);
+    }
+    handleTopbarXcodeLanguageChange (event) {
+        const runtime = this.props.vm && this.props.vm.runtime;
+        if (!runtime) return;
+        runtime.cinderXcodePreferences = {
+            ...(runtime.cinderXcodePreferences || {}),
+            language: event.target.value
+        };
+        runtime.emit('CINDER_XCODE_PREFERENCES_CHANGED', runtime.cinderXcodePreferences);
     }
     handleClickNew () {
         // if the project is dirty, and user owns the project, we will autosave.
@@ -1006,6 +1037,35 @@ class MenuBar extends React.Component {
                                 </span>
                             </div>
                         )}
+                        {this.props.vm && this.props.vm.runtime ? (
+                            <div className={styles.cinderExportSettings}>
+                                <label>
+                                    <span>{'Project type'}</span>
+                                    <select
+                                        aria-label="Project type"
+                                        value={normalizeProjectConfig(this.props.vm.runtime.cinderProjectConfig).type}
+                                        onChange={this.handleTopbarProjectTypeChange}
+                                    >
+                                        <option value="console">{'Console CLI'}</option>
+                                        <option value="desktop">{'Desktop App'}</option>
+                                    </select>
+                                </label>
+                                <label>
+                                    <span>{'Xcode language'}</span>
+                                    <select
+                                        aria-label="Xcode source language"
+                                        value={(this.props.vm.runtime.cinderXcodePreferences &&
+                                            this.props.vm.runtime.cinderXcodePreferences.language) || 'c'}
+                                        onChange={this.handleTopbarXcodeLanguageChange}
+                                    >
+                                        <option value="c">{'C'}</option>
+                                        <option value="cpp">{'C++'}</option>
+                                        <option value="objc">{'Objective-C'}</option>
+                                        <option value="swift">{'Swift'}</option>
+                                    </select>
+                                </label>
+                            </div>
+                        ) : null}
                         <div
                             className={classNames(styles.menuBarItem, styles.hoverable)}
                             onClick={this.handleDownloadCSource}

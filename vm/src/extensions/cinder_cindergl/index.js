@@ -18,10 +18,52 @@ const targetName = target => String(
         target.sprite && target.sprite.name || target.name || ''
 );
 
+class CinderGLPreviewSurface {
+    constructor () {
+        this.canvas = null;
+        this.ctx = null;
+        this.contextType = null;
+    }
+
+    ensureCanvas (width, height, contextType = '2d') {
+        if (typeof document === 'undefined') return null;
+        if (!this.canvas || this.contextType !== contextType) {
+            this.dispose();
+            this.canvas = document.createElement('canvas');
+            this.canvas.width = width;
+            this.canvas.height = height;
+            this.ctx = this.canvas.getContext(contextType);
+            this.contextType = contextType;
+        } else if (this.canvas.width !== width || this.canvas.height !== height) {
+            this.canvas.width = width;
+            this.canvas.height = height;
+        }
+        return this.ctx;
+    }
+
+    present () {}
+
+    dispose () {
+        if (!this.canvas) return;
+        if (this.contextType === 'webgl2' && this.ctx && typeof this.ctx.getExtension === 'function') {
+            const loseContext = this.ctx.getExtension('WEBGL_lose_context');
+            if (loseContext && typeof loseContext.loseContext === 'function') loseContext.loseContext();
+        }
+        this.canvas.width = 0;
+        this.canvas.height = 0;
+        if (typeof this.canvas.remove === 'function') this.canvas.remove();
+        this.canvas = null;
+        this.ctx = null;
+        this.contextType = null;
+    }
+}
+
 class CinderGLExtension {
-    constructor (runtime) {
+    constructor (runtime, {previewOnly = false} = {}) {
         this.runtime = runtime;
-        this.surface = new CinderStageCanvas(runtime, STAGE_WIDTH, STAGE_HEIGHT, 'cindergl');
+        this.previewOnly = previewOnly;
+        this.surface = previewOnly ? new CinderGLPreviewSurface() :
+            new CinderStageCanvas(runtime, STAGE_WIDTH, STAGE_HEIGHT, 'cindergl');
         this.sprites = new Map();
         this.stage = null;
         this._nextLayerOrder = 1;
@@ -29,7 +71,26 @@ class CinderGLExtension {
         this.backend = 0;
         this._renderGeneration = 0;
         this._backendWarning = false;
-        runtime._cinderGLExtension = this;
+        this._disposed = false;
+        if (!previewOnly) runtime._cinderGLExtension = this;
+    }
+
+    static createPreview (runtime) {
+        return new CinderGLExtension(runtime, {previewOnly: true});
+    }
+
+    _present (visible = true) {
+        if (!this.previewOnly) this.surface.present(visible);
+    }
+
+    disposePreview () {
+        if (!this.previewOnly) return;
+        this._disposed = true;
+        this._renderGeneration++;
+        this.surface.dispose();
+        this.stage = null;
+        this.sprites.clear();
+        this._prepared = false;
     }
 
     getInfo () {
@@ -227,14 +288,18 @@ class CinderGLExtension {
     }
 
     renderProject () {
-        return this.prepareAssets().then(() => this.render());
+        if (this._disposed) return Promise.resolve();
+        return this.prepareAssets().then(() => {
+            if (!this._disposed) this.render();
+        });
     }
 
     render () {
+        if (this._disposed) return;
         const generation = ++this._renderGeneration;
         if (this.backend === 1) {
             if (renderWebGL2(this.surface, this.stage, this.sprites)) {
-                this.surface.present(true);
+                this._present(true);
                 return;
             }
             return this._fallbackToCanvas2D('WebGL2/OpenGL');
@@ -243,7 +308,7 @@ class CinderGLExtension {
             renderWebGPU(this.surface, this.stage, this.sprites).then(rendered => {
                 if (generation !== this._renderGeneration) return;
                 if (rendered) {
-                    this.surface.present(true);
+                    this._present(true);
                 } else {
                     this._fallbackToCanvas2D('WebGPU (Vulkan-compatible path)');
                 }
@@ -255,7 +320,7 @@ class CinderGLExtension {
 
     _fallbackToCanvas2D (backendName) {
         this.backend = 0;
-        if (!this._backendWarning && this.runtime && typeof this.runtime.writeCinderConsole === 'function') {
+        if (!this.previewOnly && !this._backendWarning && this.runtime && typeof this.runtime.writeCinderConsole === 'function') {
             this.runtime.writeCinderConsole(`[CinderGL] ${backendName} is unavailable; using Canvas 2D fallback.\n`);
             this._backendWarning = true;
         }
@@ -278,7 +343,7 @@ class CinderGLExtension {
 
         const sprites = Array.from(this.sprites.values()).sort((left, right) => left.layerOrder - right.layerOrder);
         sprites.forEach(sprite => this._drawSprite(context, sprite));
-        this.surface.present(true);
+        this._present(true);
     }
 
     _drawSprite (context, sprite) {
