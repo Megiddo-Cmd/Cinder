@@ -13,6 +13,16 @@ import {
     XCODE_DEPLOYMENT_TARGETS,
     XCODE_LANGUAGE_MODES
 } from '../../src/lib/cinder-xcode-export.js';
+import {
+    CINDER_IOS_UI_MAX_DEPTH,
+    CINDER_IOS_UI_MAX_NODES,
+    CINDER_IOS_UI_MAX_TEXT_LENGTH,
+    DEFAULT_IOS_UI_TREE,
+    generateSwiftUILayout,
+    generateUIKitLayout,
+    normalizeIOSUITree,
+    validateIOSUITree
+} from '../../src/lib/cinder-ios-ui-tree.js';
 
 const source = '#include "CinderGL.h"\nint main(void) { CinderGL_Init(); return 0; }\n';
 const declarations = text => Array.from(text.matchAll(/\b(?:void|int|const\s+uint8_t\s*\*)\s+(CinderGL_\w+)\s*\(([^;]*)\)\s*;/g), match => [
@@ -58,6 +68,102 @@ test('iOS export selects a complete SwiftUI or UIKit shell and adds source/frame
         assert.match(files['README_XCODE.md'], new RegExp(framework === 'uikit' ? 'UIKit' : 'SwiftUI'));
     }
     assert.throws(() => buildXcodeProjectFiles({platform: 'ios', iosUIFramework: 'appkit'}), /Unsupported iOS UI framework/);
+});
+
+test('iOS UI-tree normalization strips invalid leaf children and repairs malformed nodes safely', () => {
+    assert.equal(DEFAULT_IOS_UI_TREE.type, 'vstack');
+    const normalized = normalizeIOSUITree({
+        id: 'root', type: 'vstack', arbitrarySwift: 'import Foundation',
+        children: [
+            {id: 'label', type: 'text', text: 'Safe', children: [{id: 'bad-child', type: 'stage'}]},
+            {id: 'bad-type', type: 'rawSwift', code: 'fatalError()'},
+            {id: 'button', type: 'button', text: 42},
+            {id: 'nested', type: 'hstack', children: 'not-an-array'}
+        ]
+    });
+    assert.deepEqual(normalized, {
+        id: 'root', type: 'vstack', children: [
+            {id: 'label', type: 'text', text: 'Safe'},
+            {id: 'button', type: 'button', text: ''},
+            {id: 'nested', type: 'hstack', children: []}
+        ]
+    });
+    assert.equal(validateIOSUITree(normalized).valid, true);
+    assert.equal(validateIOSUITree({id: 'root', type: 'vstack', children: [{id: 'leaf', type: 'text', text: 'x', children: []}]}).valid, false);
+    const duplicatedStages = {id: 'root', type: 'vstack', children: [
+        {id: 'stage-one', type: 'stage'}, {id: 'stage-two', type: 'stage'}
+    ]};
+    assert.equal(validateIOSUITree(duplicatedStages).valid, false);
+    assert.deepEqual(normalizeIOSUITree(duplicatedStages).children, [{id: 'stage-one', type: 'stage'}]);
+    const wrapped = normalizeIOSUITree({id: 'row', type: 'hstack', children: [{id: 'row-text', type: 'text', text: 'Wrapped'}]});
+    assert.equal(wrapped.type, 'vstack');
+    assert.equal(wrapped.children[0].id, 'row');
+    assert.equal(normalizeIOSUITree({id: 'root', type: 'unknown'}).type, 'vstack');
+});
+
+test('iOS UI-tree normalization enforces size limits and keeps safe stable IDs', () => {
+    const overLimit = {id: 'root', type: 'vstack', children: Array.from({length: CINDER_IOS_UI_MAX_NODES + 20}, (_, index) => ({id: `item-${index}`, type: 'stage'}))};
+    const normalized = normalizeIOSUITree(overLimit);
+    const count = node => 1 + (node.children || []).reduce((total, child) => total + count(child), 0);
+    assert.ok(count(normalized) <= CINDER_IOS_UI_MAX_NODES);
+    assert.equal(validateIOSUITree(overLimit).valid, false);
+    assert.equal(normalized.children[0].id, 'item-0');
+
+    let tooDeep = {id: 'text', type: 'text', text: 'leaf'};
+    for (let depth = CINDER_IOS_UI_MAX_DEPTH; depth > 1; depth -= 1) tooDeep = {id: `stack-${depth}`, type: 'vstack', children: [tooDeep]};
+    const depthResult = normalizeIOSUITree({id: 'root', type: 'vstack', children: [tooDeep]});
+    assert.equal(validateIOSUITree(depthResult).valid, true);
+    assert.equal(validateIOSUITree({id: 'root', type: 'vstack', children: [tooDeep]}).valid, false);
+    assert.ok(Array.from(JSON.stringify(depthResult).matchAll(/"type":"/g)).length <= CINDER_IOS_UI_MAX_DEPTH);
+
+    const longText = `🙂${'x'.repeat(CINDER_IOS_UI_MAX_TEXT_LENGTH)}`;
+    const safeText = normalizeIOSUITree({id: 'root', type: 'vstack', children: [{id: 'text', type: 'text', text: longText}]}).children[0].text;
+    assert.equal(Array.from(safeText).length, CINDER_IOS_UI_MAX_TEXT_LENGTH);
+    assert.equal(Array.from(safeText)[0], '🙂');
+});
+
+test('nested iOS UI-tree stacks and leaf nodes generate SwiftUI and UIKit layout source', () => {
+    const uiTree = {
+        id: 'root', type: 'vstack', children: [
+            {id: 'row', type: 'hstack', children: [
+                {id: 'hello', type: 'text', text: 'Hello'},
+                {id: 'action', type: 'button', text: 'Run'},
+                {id: 'gap', type: 'spacer'}
+            ]},
+            {id: 'stage', type: 'stage'}
+        ]
+    };
+    const swiftUI = generateSwiftUILayout(uiTree);
+    const uiKit = generateUIKitLayout(uiTree);
+    assert.match(swiftUI, /VStack\(/);
+    assert.match(swiftUI, /HStack\(/);
+    assert.match(swiftUI, /Text\("Hello"\)/);
+    assert.match(swiftUI, /Button\("Run"/);
+    assert.match(swiftUI, /Spacer\(minLength: 12\)/);
+    assert.match(swiftUI, /TimelineView/);
+    assert.match(uiKit, /UIStackView\(\)/);
+    assert.match(uiKit, /\.axis = \.horizontal/);
+    assert.match(uiKit, /UILabel\(\)/);
+    assert.match(uiKit, /UIButton\(type: \.system\)/);
+    assert.match(uiKit, /UIImageView\(\)/);
+    const swiftFiles = buildXcodeProjectFiles({appName: 'Tree', cSource: source, platform: 'ios', uiTree});
+    assert.match(swiftFiles['CinderSwiftUIApp.swift'], /Button\("Run"/);
+    const uiKitFiles = buildXcodeProjectFiles({appName: 'Tree', cSource: source, platform: 'ios', iosUIFramework: 'uikit', uiTree});
+    assert.match(uiKitFiles['CinderUIKitApp.swift'], /UIButton\(type: \.system\)/);
+});
+
+test('iOS UI-tree text is emitted only as escaped Swift string literals', () => {
+    const dangerousText = 'Quote: " slash: \\ newline:\n interpolation: \\(fatalError())';
+    const uiTree = {id: 'root', type: 'vstack', children: [{id: 'text', type: 'text', text: dangerousText}]};
+    const swiftUI = generateSwiftUILayout(uiTree);
+    assert.ok(swiftUI.includes('Quote: \\\"'));
+    assert.ok(swiftUI.includes('slash: \\\\'));
+    assert.ok(swiftUI.includes('newline:\\n'));
+    assert.ok(swiftUI.includes('interpolation: \\\\(fatalError())'));
+    assert.doesNotMatch(swiftUI, /newline:\n interpolation:/);
+    const uiKit = generateUIKitLayout(uiTree);
+    assert.ok(uiKit.includes('text = "Quote: \\\"'));
+    assert.doesNotMatch(uiKit, /fatalError\(\);/);
 });
 
 test('Xcode export packages custom headers by safe basename and rejects duplicate names', () => {

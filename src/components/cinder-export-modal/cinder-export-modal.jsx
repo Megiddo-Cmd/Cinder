@@ -1,4 +1,4 @@
-import React, {useEffect, useRef, useState} from 'react';
+import React, {useCallback, useEffect, useState} from 'react';
 import PropTypes from 'prop-types';
 import {defineMessages, FormattedMessage, injectIntl, intlShape} from 'react-intl';
 import Modal from '../../containers/modal.jsx';
@@ -23,8 +23,10 @@ import {
     XCODE_DEPLOYMENT_TARGETS,
     XCODE_LANGUAGE_MODES
 } from '../../lib/cinder-xcode-export';
+import {DEFAULT_IOS_UI_TREE, normalizeIOSUITree} from '../../lib/cinder-ios-ui-tree';
 import emberMascot from '../../lib/default-project/cinder-ember.svg';
 import CinderGLExtension from '../../../vm/src/extensions/cinder_cindergl/index.js';
+import CinderIOSUIBuilder from '../cinder-ios-ui-builder/cinder-ios-ui-builder.jsx';
 import styles from './cinder-export-modal.css';
 
 const installerOptionMessages = defineMessages({
@@ -153,6 +155,16 @@ const requestExecutable = (endpoint, payload, onProgress) => new Promise((resolv
     request.send(JSON.stringify(payload));
 });
 
+const findIOSPreviewStageId = node => {
+    if (!node) return null;
+    if (node.type === 'stage') return node.id;
+    for (const child of node.children || []) {
+        const stageId = findIOSPreviewStageId(child);
+        if (stageId) return stageId;
+    }
+    return null;
+};
+
 const CinderExportModal = ({intl, locale, onClose, projectTitle, settingsOnly, vm}) => {
     const [config, setConfig] = useState(() => {
         const current = normalizeProjectConfig(vm.runtime.cinderProjectConfig);
@@ -178,11 +190,18 @@ const CinderExportModal = ({intl, locale, onClose, projectTitle, settingsOnly, v
     const [xcodePlatform, setXcodePlatform] = useState('macos');
     const [iosDeploymentTarget, setIosDeploymentTarget] = useState('17.0');
     const [iosUIFramework, setIosUIFramework] = useState('swiftui');
+    const [iosUITree, setIosUITree] = useState(() => normalizeIOSUITree(
+        (vm.runtime.cinderXcodePreferences && vm.runtime.cinderXcodePreferences.uiTree) || DEFAULT_IOS_UI_TREE
+    ));
     const [xcodeProductName, setXcodeProductName] = useState(() => sanitizeAppName(config.metadata.appName || projectTitle || 'CinderApp'));
     const [bundleIdentifier, setBundleIdentifier] = useState(() => `com.cinder.${sanitizeAppName(config.metadata.appName || projectTitle || 'app').toLowerCase()}`);
     const [previewDevice, setPreviewDevice] = useState('iphone');
     const [previewCinderGLReady, setPreviewCinderGLReady] = useState(false);
-    const previewCanvasHost = useRef(null);
+    const [previewCanvasHostElement, setPreviewCanvasHostElement] = useState(null);
+    const previewCanvasHostRef = useCallback(node => {
+        setPreviewCanvasHostElement(current => current === node ? current : node);
+    }, []);
+    const previewStageId = findIOSPreviewStageId(iosUITree);
 
     useEffect(() => {
         const recommendDesktop = () => {
@@ -209,8 +228,8 @@ const CinderExportModal = ({intl, locale, onClose, projectTitle, settingsOnly, v
     }, [config.icon]);
 
     useEffect(() => {
-        const host = previewCanvasHost.current;
-        if (xcodePlatform !== 'ios' || !host) return undefined;
+        const host = previewCanvasHostElement;
+        if (xcodePlatform !== 'ios' || !previewStageId || !host) return undefined;
         let active = true;
         const previewRenderer = CinderGLExtension.createPreview(vm.runtime);
         setPreviewCinderGLReady(false);
@@ -229,13 +248,23 @@ const CinderExportModal = ({intl, locale, onClose, projectTitle, settingsOnly, v
             previewRenderer.disposePreview();
             while (host.firstChild) host.removeChild(host.firstChild);
         };
-    }, [vm, xcodePlatform, previewDevice]);
+    }, [vm, xcodePlatform, previewDevice, previewStageId, previewCanvasHostElement]);
 
     const updateXcodeLanguage = value => {
         setXcodeLanguage(value);
         vm.runtime.cinderXcodePreferences = {
             ...(vm.runtime.cinderXcodePreferences || {}),
             language: value
+        };
+        vm.runtime.emit('CINDER_XCODE_PREFERENCES_CHANGED', vm.runtime.cinderXcodePreferences);
+    };
+
+    const updateIOSUITree = nextTree => {
+        const safeTree = normalizeIOSUITree(nextTree);
+        setIosUITree(safeTree);
+        vm.runtime.cinderXcodePreferences = {
+            ...(vm.runtime.cinderXcodePreferences || {}),
+            uiTree: safeTree
         };
         vm.runtime.emit('CINDER_XCODE_PREFERENCES_CHANGED', vm.runtime.cinderXcodePreferences);
     };
@@ -381,6 +410,7 @@ const CinderExportModal = ({intl, locale, onClose, projectTitle, settingsOnly, v
                 deploymentTarget: xcodeDeploymentTarget,
                 iosDeploymentTarget,
                 iosUIFramework,
+                uiTree: iosUITree,
                 architecture: xcodeArchitecture,
                 customHeaders: vm.runtime.cinderCustomHeaders || []
             });
@@ -538,15 +568,15 @@ const CinderExportModal = ({intl, locale, onClose, projectTitle, settingsOnly, v
                                 <select id="cinder-ios-preview-device" value={previewDevice} onChange={event => setPreviewDevice(event.target.value)}>
                                     <option value="iphone">{'iPhone · 9:19.5'}</option><option value="ipad">{'iPad · 3:4'}</option>
                                 </select>
-                                <div className={`${styles.iosDevice} ${previewDevice === 'ipad' ? styles.iosTablet : ''}`}>
-                                    <div className={styles.iosStatusBar}>{'9:41'} <span>{'●●● ▰'}</span></div>
-                                    <div className={styles.iosAppHeader}>{xcodeProductName || 'Cinder App'}</div>
-                                    <div className={`${styles.iosStage} ${previewDevice === 'ipad' ? styles.iosStageTablet : ''}`}>
-                                        <div ref={previewCanvasHost} className={styles.iosCinderGLCanvas} />
-                                        {!previewCinderGLReady ? <span>{'Preparing CinderGL scene preview…'}</span> : null}
-                                    </div>
-                                    <div className={styles.iosTabBar}>{'Home / Projects / Settings'}</div>
-                                </div>
+                                <CinderIOSUIBuilder
+                                    device={previewDevice}
+                                    framework={iosUIFramework}
+                                    onChange={updateIOSUITree}
+                                    previewReady={previewCinderGLReady}
+                                    productName={xcodeProductName || 'Cinder App'}
+                                    stageCanvasHostRef={previewCanvasHostRef}
+                                    tree={iosUITree}
+                                />
                                 <p className={styles.note}>{'The stage is rendered by an isolated CinderGL preview instance from a project snapshot; it does not load the extension or change the VM stage. This lightweight layout preview is not an iOS simulator and does not execute the generated app.'}</p>
                             </div> : null}
                             <p className={styles.note}>{xcodePlatform === 'ios' ?

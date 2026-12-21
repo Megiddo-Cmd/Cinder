@@ -17,4 +17,5 @@
 - Xcode target의 CinderGL은 표준 C의 portable CPU RGBA8 software renderer다. C API는 caller-owned framebuffer 설정·조회, 복사 기반 RGBA 텍스처 등록, 스프라이트 위치·크기·방향·가시성·모양·레이어, 배경 및 기본 효과 렌더링을 지원한다. 네이티브 GPU backend, PNG/SVG decoding, Scratch 이벤트·클론 semantics는 범위 밖이며 앱은 Scratch 자산을 RGBA8로 디코딩해 직접 등록해야 한다. iOS shell은 framebuffer를 SwiftUI 또는 UIKit view로 표시한다.
 - iOS 내보내기 UI 미리보기는 생성 native app을 실행하지 않는다. 별도의 preview-only CinderGL renderer가 현재 프로젝트 스냅샷으로 실제 canvas를 즉시 그리며, 확장 탭에서 사용자가 CinderGL을 로드할 필요가 없다. 이 renderer는 확장을 등록·활성화하지 않고 VM 무대·스프라이트 상태를 변경하지 않는다.
 - 편집기 상단바에서 Console CLI/Desktop App 프로젝트 타입과 C/C++/Objective-C/Swift Xcode 소스 언어를 설정할 수 있으며, 값은 내보내기 창과 공유한다. iOS/macOS platform, 제품명, Bundle Identifier 및 배포 옵션은 기존 내보내기 창에서 계속 설정한다.
+- iOS UI 빌더는 SwiftUI/UIKit 우선으로 UI 요소를 드래그해 배치하고, VStack/HStack 등의 유효한 컨테이너에만 자식 요소가 스냅되도록 한다. 내부 구조화 트리에서 SwiftUI/UIKit 소스 텍스트와 자동 적층된 시각 블록을 생성하며, 같은 레이아웃을 기기 미리보기와 Xcode export에서 사용한다. 임의의 Swift 코드는 실행·삽입하지 않는다.
 - 검증: 변경 로직에 대한 지속적인 단위 테스트, 기존 테스트, 린트, Webpack 빌드 및 HTTP 응답 검사. GPU 경로는 지원 가능한 브라우저 capability를 구분하고 fallback을 검증한다. 저장소 변경은 원본 Cinder GitHub 저장소에 반영하며, 라이브 사이트의 수동 배포는 이 작업 범위가 아니다.
