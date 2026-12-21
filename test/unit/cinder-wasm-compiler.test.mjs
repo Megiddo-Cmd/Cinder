@@ -140,6 +140,25 @@ test('compileCToWasm forwards SDL/raylib graphics calls to the host import', asy
     assert.deepEqual(calls[0].args.slice(0, 4), [12, 34, 56, 78]);
 });
 
+test('compileAndRunC lets SDL initialize a surface before its context exists', async () => {
+    const {compileAndRunC} = await import('../../src/lib/cinder-wasm-compiler.js');
+    const calls = [];
+    const surface = {ctx: null};
+    const extension = {
+        surface,
+        init: () => calls.push('init')
+    };
+    const vm = {
+        runtime: {
+            cinderGraphicsSurfaces: {sdl: surface},
+            _cinderSDLExtension: extension,
+            writeCinderConsole: () => {}
+        }
+    };
+    await compileAndRunC('int main(void) { cinder_graphics(1, 1, 0, 0, 0, 0, 0, 0); return 0; }', vm);
+    assert.deepEqual(calls, ['init']);
+});
+
 test('raylib WindowShouldClose returns the current host window state', async () => {
     const wasmBytes = compileCToWasm('int main(void) { if (cinder_should_close()) return 1; return 0; }');
     const host = () => {};

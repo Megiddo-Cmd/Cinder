@@ -163,6 +163,16 @@ class CinderStageCanvas {
             this.runtime.cinderGraphicsSurfaces[this.extensionId] === this) {
             delete this.runtime.cinderGraphicsSurfaces[this.extensionId];
         }
+        if (this.runtime) {
+            if (this.extensionId === 'sdl' && this.runtime._cinderSDLExtension &&
+                this.runtime._cinderSDLExtension.surface === this) {
+                this.runtime._cinderSDLExtension = null;
+            }
+            if (this.extensionId === 'raylib' && this.runtime._cinderRaylibExtension &&
+                this.runtime._cinderRaylibExtension.surface === this) {
+                this.runtime._cinderRaylibExtension = null;
+            }
+        }
         this.drawableId = -1;
         this.skinId = -1;
         this.canvas = null;

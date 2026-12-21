@@ -777,7 +777,10 @@ export const compileAndRunC = async (cSource, vm) => {
     const surfaces = runtime && runtime.cinderGraphicsSurfaces;
     const graphicsHost = surfaces ? ({extension, op, args, decodeCString}) => {
         const surface = surfaces[extension === 1 ? 'sdl' : 'raylib'];
-        if (!surface || !surface.ctx) return;
+        // Do not require ctx here: init/createWindow are responsible for
+        // creating the canvas, and rejecting them makes every WASM graphics
+        // program a silent no-op on its first call.
+        if (!surface) return;
         const ext = extension === 1 ? runtime._cinderSDLExtension : runtime._cinderRaylibExtension;
         if (!ext) return;
         const [a, b, c, d, e] = args;

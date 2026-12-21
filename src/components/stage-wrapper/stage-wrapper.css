@@ -45,7 +45,8 @@
     color: #f4e3d7;
     text-align: center;
     background: radial-gradient(ellipse at center, #303039 0%, #17171c 70%);
-    z-index: 2;
+    /* Keep the stage header Run/Stop controls visible before the first frame. */
+    z-index: 1;
     pointer-events: none;
 }
 

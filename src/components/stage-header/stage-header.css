@@ -6,6 +6,7 @@
 .stage-header-wrapper {
     position: absolute;
     top: 0;
+    z-index: $z-index-stage-header;
 }
 [dir="ltr"] .stage-header-wrapper {
     right: 0;

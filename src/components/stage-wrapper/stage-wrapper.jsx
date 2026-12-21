@@ -56,7 +56,7 @@ const StageWrapperComponent = function (props) {
                                 vm={vm}
                             />
                         ) : null}
-                        {!hasGraphicsFrame ? (
+                        {!hasGraphicsFrame && !isRendererSupported ? (
                             <div className={styles.graphicsPlaceholder}>
                                 <img
                                     alt=""
