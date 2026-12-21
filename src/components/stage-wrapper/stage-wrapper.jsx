@@ -9,7 +9,6 @@ import {STAGE_DISPLAY_SIZES} from '../../lib/layout-constants.js';
 import StageHeader from '../../containers/stage-header.jsx';
 import Stage from '../../containers/stage.jsx';
 import Loader from '../loader/loader.jsx';
-import CinderConsole from '../cinder-console/cinder-console.jsx';
 import {useCinderGraphicsFrame} from '../../lib/use-cinder-graphics';
 import {DEFAULT_STAGE_DISPLAY} from '../../lib/cinder-stage-management';
 import emberMascot from '../../lib/default-project/cinder-ember.svg';
@@ -59,36 +58,41 @@ const StageWrapperComponent = function (props) {
                 />
             </Box>
             <Box className={styles.stageCanvasWrapper}>
-                {!graphicsEnabled ? <CinderConsole vm={vm} /> : (
-                    <React.Fragment>
-                        {isRendererSupported ? (
-                            <Stage
-                                displaySettings={displaySettings}
-                                graphicsSize={hasGraphicsFrame ? graphicsSize : null}
-                                stageSize={stageSize}
-                                vm={vm}
-                                onGraphicsSizeChange={onGraphicsSizeChange}
+                {isRendererSupported ? (
+                    <Stage
+                        displaySettings={displaySettings}
+                        graphicsSize={hasGraphicsFrame ? graphicsSize : null}
+                        stageSize={stageSize}
+                        vm={vm}
+                        onGraphicsSizeChange={onGraphicsSizeChange}
+                    />
+                ) : null}
+                {!graphicsEnabled ? (
+                    <div className={styles.graphicsUnavailable}>
+                        <FormattedMessage
+                            defaultMessage="Graphics unavailable — load a graphics extension from the Extensions tab."
+                            description="Stage status shown when no Cinder graphics extension is loaded"
+                            id="cinder.graphics.unavailable"
+                        />
+                    </div>
+                ) : null}
+                {graphicsEnabled && !hasGraphicsFrame && !isRendererSupported ? (
+                    <div className={styles.graphicsPlaceholder}>
+                        <img
+                            alt=""
+                            className={styles.graphicsMascot}
+                            draggable={false}
+                            src={emberMascot}
+                        />
+                        <p>
+                            <FormattedMessage
+                                defaultMessage="Press Run to start the graphics window."
+                                description="Placeholder message shown before starting a graphics project"
+                                id="cinder.graphics.placeholder"
                             />
-                        ) : null}
-                        {!hasGraphicsFrame && !isRendererSupported ? (
-                            <div className={styles.graphicsPlaceholder}>
-                                <img
-                                    alt=""
-                                    className={styles.graphicsMascot}
-                                    draggable={false}
-                                    src={emberMascot}
-                                />
-                                <p>
-                                    <FormattedMessage
-                                        defaultMessage="Press Run to start the graphics window."
-                                        description="Placeholder message shown before starting a graphics project"
-                                        id="cinder.graphics.placeholder"
-                                    />
-                                </p>
-                            </div>
-                        ) : null}
-                    </React.Fragment>
-                )}
+                        </p>
+                    </div>
+                ) : null}
             </Box>
             {loading ? (
                 <Loader isFullScreen={isFullScreen} />

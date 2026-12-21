@@ -3,7 +3,6 @@ import debounce from 'lodash.debounce';
 import defaultsDeep from 'lodash.defaultsdeep';
 import makeToolboxXML from '../lib/make-toolbox-xml';
 import {installCinderCategories} from '../lib/cinder-block-specs';
-import {extractHeaderFromIncludeBlock, parseCinderHeaderExtensionId} from '../lib/cinder-header-parser';
 import {syncCustomHeadersToVM} from '../lib/cinder-custom-headers';
 import {
     collectVarTypesFromWorkspace,
@@ -125,7 +124,6 @@ class Blocks extends React.Component {
             'onWorkspaceUpdate',
             'onWorkspaceMetricsChange',
             'handleWorkspaceHeaderParse',
-            'parseHeadersFromWorkspace',
             'handleCustomHeadersChanged',
             'setBlocks',
             'setLocale',
@@ -140,7 +138,6 @@ class Blocks extends React.Component {
         };
         this.onTargetsUpdate = debounce(this.onTargetsUpdate, 100);
         this.toolboxUpdateQueue = [];
-        this._autoLoadedHeaders = new Set();
     }
     componentDidMount () {
         this.ScratchBlocks = VMScratchBlocks(this.props.vm, this.props.useCatBlocks);
@@ -349,7 +346,6 @@ class Blocks extends React.Component {
 
         const queue = this.toolboxUpdateQueue;
         this.toolboxUpdateQueue = [];
-        this._autoLoadedHeaders = new Set();
         queue.forEach(fn => fn());
     }
 
@@ -488,31 +484,6 @@ class Blocks extends React.Component {
         syncCustomHeadersToVM(this.props.vm, headers, this.props.locale);
         this.requestToolboxUpdate();
     }
-    parseHeadersFromWorkspace () {
-        if (!this.workspace || !this.props.vm || !this.props.vm.extensionManager) return;
-        const blocks = this.workspace.getAllBlocks(false);
-        const presentIds = new Set();
-        for (const block of blocks) {
-            if (block.type !== 'c_include' && block.type !== 'c_include_local') continue;
-            const headerText = extractHeaderFromIncludeBlock(block);
-            const extensionId = parseCinderHeaderExtensionId(headerText);
-            if (extensionId) {
-                presentIds.add(extensionId);
-                if (!this.props.vm.extensionManager.isExtensionLoaded(extensionId)) {
-                    this._autoLoadedHeaders.add(extensionId);
-                    this.props.vm.extensionManager.loadExtensionURL(extensionId);
-                }
-            }
-        }
-        for (const loadedId of Array.from(this._autoLoadedHeaders)) {
-            if (!presentIds.has(loadedId)) {
-                this._autoLoadedHeaders.delete(loadedId);
-                if (typeof this.props.vm.extensionManager.unloadExtension === 'function') {
-                    this.props.vm.extensionManager.unloadExtension(loadedId);
-                }
-            }
-        }
-    }
     applyAutoFormatForVariableBlock (block) {
         if (!block || !this.workspace) return;
         const isPrintf = block.type === 'c_printf' || block.type === 'stdio_printf';
@@ -555,7 +526,6 @@ class Blocks extends React.Component {
         const {CREATE, CHANGE, DELETE, MOVE, FINISHED_LOADING} = this.ScratchBlocks.Events;
         if (event.type === CREATE || event.type === CHANGE || event.type === DELETE ||
             event.type === MOVE || event.type === FINISHED_LOADING) {
-            this.parseHeadersFromWorkspace();
             if (this.workspace && (event.type === MOVE || event.type === CHANGE || event.type === CREATE)) {
                 const parentId = event.newParentId || event.blockId;
                 const block = parentId && this.workspace.getBlockById(parentId);
@@ -567,7 +537,6 @@ class Blocks extends React.Component {
     }
     onWorkspaceUpdate (data) {
         // When we change sprites, update the toolbox to have the new sprite's blocks
-        this.parseHeadersFromWorkspace();
         const toolboxXML = this.getToolboxXML();
         if (toolboxXML) {
             this.props.updateToolboxState(toolboxXML);

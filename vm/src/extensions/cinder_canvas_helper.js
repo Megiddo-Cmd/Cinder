@@ -172,6 +172,10 @@ class CinderStageCanvas {
                 this.runtime._cinderRaylibExtension.surface === this) {
                 this.runtime._cinderRaylibExtension = null;
             }
+            if (this.extensionId === 'cindergl' && this.runtime._cinderGLExtension &&
+                this.runtime._cinderGLExtension.surface === this) {
+                this.runtime._cinderGLExtension = null;
+            }
         }
         this.drawableId = -1;
         this.skinId = -1;

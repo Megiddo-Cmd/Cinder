@@ -232,9 +232,16 @@ const StageHeaderComponent = function (props) {
             );
         header = (
             <Box
-                className={styles.stageHeaderWrapper}
+                className={classNames(styles.stageHeaderWrapper, {
+                    [styles.consoleMode]: !graphicsEnabled
+                })}
                 // + 2 px because the stage will have 2 pixels of border around it
-                style={{minWidth: `${Math.max(stageDimensions.width, getMinWidth(stageSize)) + 2}px`}}
+                style={graphicsEnabled ? {
+                    minWidth: `${Math.max(stageDimensions.width, getMinWidth(stageSize)) + 2}px`
+                } : {
+                    width: '100%',
+                    minWidth: 0
+                }}
             >
                 <Box className={styles.stageMenuWrapper}>
                     <Controls

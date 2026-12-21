@@ -26,6 +26,27 @@ export default [
     {
         name: (
             <FormattedMessage
+                defaultMessage="CinderGL (CinderGL.h)"
+                description="Name for the 'CinderGL' extension"
+                id="cinder.extension.cindergl.name"
+            />
+        ),
+        extensionId: 'cindergl',
+        iconURL: makeBadgeIcon('CinderGL', '#315ba5', '#85aaf3'),
+        insetIconURL: makeInsetIcon('GL', '#315ba5'),
+        description: (
+            <FormattedMessage
+                defaultMessage="Render Scratch project costumes independently on the stage."
+                description="Description for the 'CinderGL' extension"
+                id="cinder.extension.cindergl.description"
+            />
+        ),
+        tags: ['cinder', 'graphics', 'sprites', 'cindergl'],
+        featured: true
+    },
+    {
+        name: (
+            <FormattedMessage
                 defaultMessage="SDL (SDL.h)"
                 description="Name for the 'SDL' extension"
                 id="cinder.extension.sdl.name"

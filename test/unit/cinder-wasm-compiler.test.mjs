@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {compileCToWasm, hasCinderBlocks, runWasmBytes} from '../../src/lib/cinder-wasm-compiler.js';
 import {generateCSourceFromVM} from '../../src/lib/cinder-c-generator.js';
+import CinderGLExtension from '../../vm/src/extensions/cinder_cindergl/index.js';
 
 test('generateCSourceFromVM resolves data_variable and auto-adds & in c_scanf', () => {
     const blockMap = {
@@ -163,6 +164,21 @@ test('compileCToWasm compiles C loops, conditionals, and printf into valid WebAs
     assert.equal(exitCode, 15);
 });
 
+test('compileCToWasm includes compiler line and column in syntax diagnostics', () => {
+    const cSource = 'int main(void) {\n    int value = 1\n    return value;\n}';
+    assert.throws(
+        () => compileCToWasm(cSource),
+        /Expected ;, got IDENT\(return\) \(compiler line 3, column 5\)/
+    );
+});
+
+test('compileCToWasm locates a missing main function at end of input', () => {
+    assert.throws(
+        () => compileCToWasm('int value = 1;'),
+        /Could not find int main\(void\) \{ \.\.\. \} \(compiler line 1, column 15\)/
+    );
+});
+
 test('compileCToWasm forwards SDL/raylib graphics calls to the host import', async () => {
     const wasmBytes = compileCToWasm('int main(void) { cinder_graphics(1, 5, 12, 34, 56, 78, 0, 0); return 0; }');
     const calls = [];
@@ -192,43 +208,58 @@ test('compileAndRunC lets SDL initialize a surface before its context exists', a
     assert.deepEqual(calls, ['init']);
 });
 
-test('CinderGL sprite calls update the Scratch target through the active graphics surface', async () => {
+test('CinderGL calls require the extension to be loaded from the Extensions tab', async () => {
     const {compileAndRunC} = await import('../../src/lib/cinder-wasm-compiler.js');
-    const calls = [];
-    const target = {
-        name: 'Sprite1',
-        isStage: false,
-        setXY: (...args) => calls.push(['xy', ...args]),
-        setSize: value => calls.push(['size', value]),
-        setVisible: value => calls.push(['visible', value])
-    };
-    const surface = {ctx: null};
-    await compileAndRunC(
-        'int main(void) { cinder_graphics(3, 2, "Sprite1", 12, 34, 80, 0, 0); return 0; }',
-        {runtime: {
-            cinderGraphicsSurfaces: {sdl: surface},
-            targets: [target],
-            writeCinderConsole: () => {}
-        }}
+    await assert.rejects(
+        compileAndRunC('int main(void) { cinder_graphics(3, 1, 0, 0, 0, 0, 0, 0); return 0; }',
+            {runtime: {writeCinderConsole: () => {}}}),
+        /Load CinderGL from the Extensions tab/
     );
-    assert.deepEqual(calls, [['xy', 12, 34], ['size', 80], ['visible', true]]);
 });
 
-test('CinderGL sprite calls work without SDL/raylib and resolve RenderedTarget names', async () => {
+test('CinderGL renders from a copied sprite snapshot without mutating Scratch targets', async () => {
     const {compileAndRunC} = await import('../../src/lib/cinder-wasm-compiler.js');
-    const calls = [];
     const target = {
         isStage: false,
         getName: () => 'Sprite1',
-        setXY: (...args) => calls.push(['xy', ...args]),
-        setSize: value => calls.push(['size', value]),
-        setVisible: value => calls.push(['visible', value])
+        x: 3,
+        y: -4,
+        size: 75,
+        direction: 45,
+        visible: false,
+        currentCostume: 0,
+        effects: {ghost: 15},
+        rotationStyle: 'all around',
+        getLayerOrder: () => 2,
+        getCostumes: () => [{
+            name: 'walk', bitmapResolution: 2, rotationCenterX: 8, rotationCenterY: 9
+        }]
     };
+    const runtime = {
+        targets: [target],
+        on: () => {},
+        emit: () => {},
+        removeListener: () => {},
+        writeCinderConsole: () => {}
+    };
+    const extension = new CinderGLExtension(runtime);
+    const renderedFrames = [];
+    extension.render = () => renderedFrames.push(extension.sprites.get('Sprite1').x);
+
     await compileAndRunC(
         'int main(void) { cinder_graphics(3, 2, "Sprite1", -20, 30, 120, 0, 0); return 0; }',
-        {runtime: {targets: [target], writeCinderConsole: () => {}}}
+        {runtime}
     );
-    assert.deepEqual(calls, [['xy', -20, 30], ['size', 120], ['visible', true]]);
+
+    const renderedSprite = extension.sprites.get('Sprite1');
+    assert.equal(renderedSprite.x, -20);
+    assert.equal(renderedSprite.y, 30);
+    assert.equal(renderedSprite.size, 120);
+    assert.equal(renderedSprite.visible, true);
+    assert.equal(renderedSprite.costumes[0].name, 'walk');
+    assert.equal(renderedSprite.costumes[0].rotationCenterX, 8);
+    assert.deepEqual(renderedFrames, [-20]);
+    assert.deepEqual([target.x, target.y, target.size, target.visible, target.currentCostume], [3, -4, 75, false, 0]);
 });
 
 test('raylib WindowShouldClose returns the current host window state', async () => {
@@ -259,7 +290,7 @@ test('WASM C generation replaces SDL_Rect and raylib drawing with stage graphics
     assert.equal(calls[1].decodeCString(calls[1].args[0]), 'Hello raylib!');
 });
 
-test('CinderGL backdrop bridge selects Scratch stage backdrops by index and name', async () => {
+test('CinderGL backdrop calls change only the independent renderer scene', async () => {
     const {compileAndRunC} = await import('../../src/lib/cinder-wasm-compiler.js');
     const blockMap = {
         main: {id: 'main', opcode: 'c_main', inputs: {BODY: {block: 'byIndex'}}, fields: {}, next: null},
@@ -272,23 +303,38 @@ test('CinderGL backdrop bridge selects Scratch stage backdrops by index and name
             id: 'byName', opcode: 'cinder_gl_setBackdropByName', inputs: {BACKDROP: {block: 'name'}},
             fields: {}, next: null
         },
-        name: {id: 'name', opcode: 'text', inputs: {}, fields: {TEXT: {value: 'night'}}, next: null}
+        name: {id: 'name', opcode: 'text', inputs: {}, fields: {TEXT: {value: 'day'}}, next: null}
     };
-    const selected = [];
     const stage = {
         isStage: true,
-        getCostumeIndexByName: name => (name === 'night' ? 0 : -1),
-        setCostume: index => selected.push(index)
+        x: 0,
+        y: 0,
+        size: 100,
+        direction: 90,
+        currentCostume: 0,
+        getName: () => 'Stage',
+        getCostumes: () => [{name: 'day'}, {name: 'night'}]
     };
+    const runtime = {
+        targets: [stage],
+        on: () => {},
+        emit: () => {},
+        removeListener: () => {},
+        writeCinderConsole: () => {}
+    };
+    const extension = new CinderGLExtension(runtime);
+    const selected = [];
+    extension.render = () => selected.push(extension.stage.costumeIndex);
     const vm = {
         editingTarget: {blocks: {getScripts: () => ['main'], getBlock: id => blockMap[id] || null}},
-        runtime: {targets: [stage], writeCinderConsole: () => {}}
+        runtime
     };
     const source = generateCSourceFromVM(vm, {wasm: true});
-    assert.match(source, /cinder_graphics\(3, 6, 2,/);
-    assert.match(source, /cinder_graphics\(3, 7, "night",/);
+    assert.match(source, /cinder_graphics\(3, 6, 2\);/);
+    assert.match(source, /cinder_graphics\(3, 7, "day"\);/);
     await compileAndRunC(source, vm);
     assert.deepEqual(selected, [1, 0]);
+    assert.equal(stage.currentCostume, 0);
 });
 
 test('CinderGL-only scripts are recognized as runnable Cinder code', () => {

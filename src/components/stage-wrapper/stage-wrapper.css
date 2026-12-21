@@ -33,6 +33,24 @@
     padding-top: 0;
 }
 
+.graphics-unavailable {
+    position: absolute;
+    top: 0.75rem;
+    left: 50%;
+    z-index: 2;
+    max-width: calc(100% - 1.5rem);
+    transform: translateX(-50%);
+    padding: 0.5rem 0.85rem;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 999px;
+    background: rgba(23, 23, 28, 0.9);
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+    color: #ffffff;
+    font: 600 0.8rem/1.35 "Helvetica Neue", Helvetica, Arial, sans-serif;
+    text-align: center;
+    pointer-events: none;
+}
+
 .graphics-placeholder {
     position: absolute;
     inset: 0;

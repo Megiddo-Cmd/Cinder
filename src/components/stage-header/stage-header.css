@@ -15,6 +15,16 @@
     left: 0;
 }
 
+.stage-header-wrapper.console-mode {
+    position: relative;
+    top: auto;
+    right: auto;
+    left: auto;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
 .stage-header-wrapper-overlay {
     position: fixed;
     background-color: $fullscreen-accent;
@@ -38,6 +48,15 @@
     padding-bottom: $space;
 }
 
+.console-mode .stage-menu-wrapper {
+    height: auto;
+    min-height: $stage-menu-height;
+    padding: 0.3rem;
+    box-sizing: border-box;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+
 .display-settings {
     display: flex;
     align-items: center;
@@ -47,6 +66,13 @@
     font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
     font-size: 0.68rem;
     white-space: nowrap;
+}
+
+.console-mode .display-settings {
+    flex: 1 1 12rem;
+    min-width: 0;
+    flex-wrap: wrap;
+    white-space: normal;
 }
 
 .stage-resolution {

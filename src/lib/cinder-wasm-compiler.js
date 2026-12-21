@@ -63,6 +63,7 @@ const tokenizeC = source => {
             i += 2;
             continue;
         }
+        const tokenStart = i;
         if (ch === '"' || ch === "'") {
             const quote = ch;
             let str = '';
@@ -81,28 +82,28 @@ const tokenizeC = source => {
                 }
             }
             i++;
-            tokens.push({type: quote === '"' ? 'STRING' : 'CHAR', value: str});
+            tokens.push({type: quote === '"' ? 'STRING' : 'CHAR', value: str, start: tokenStart});
             continue;
         }
         if (/[0-9]/.test(ch)) {
             let num = '';
             while (i < source.length && /[0-9.]/.test(source[i])) num += source[i++];
-            tokens.push({type: 'NUMBER', value: Math.trunc(Number(num))});
+            tokens.push({type: 'NUMBER', value: Math.trunc(Number(num)), start: tokenStart});
             continue;
         }
         if (/[a-zA-Z_]/.test(ch)) {
             let id = '';
             while (i < source.length && /[a-zA-Z0-9_]/.test(source[i])) id += source[i++];
-            tokens.push({type: 'IDENT', value: id});
+            tokens.push({type: 'IDENT', value: id, start: tokenStart});
             continue;
         }
         const two = source.slice(i, i + 2);
         if (['==', '!=', '<=', '>=', '&&', '||', '++', '--', '+=', '-='].includes(two)) {
-            tokens.push({type: 'OP', value: two});
+            tokens.push({type: 'OP', value: two, start: tokenStart});
             i += 2;
             continue;
         }
-        tokens.push({type: 'OP', value: ch});
+        tokens.push({type: 'OP', value: ch, start: tokenStart});
         i++;
     }
     return tokens;
@@ -192,6 +193,13 @@ export const compileCToWasm = (cSource, memFS = {}) => {
 
     const peek = () => tokens[pos] || null;
     const consume = () => tokens[pos++] || null;
+    const fail = (message, token = peek()) => {
+        const offset = token && Number.isInteger(token.start) ? token.start : preprocessed.length;
+        const prefix = preprocessed.slice(0, offset);
+        const line = prefix.split('\n').length;
+        const column = prefix.length - prefix.lastIndexOf('\n');
+        throw new Error(`${message} (compiler line ${line}, column ${column})`);
+    };
     const match = (type, value) => {
         const t = peek();
         if (t && t.type === type && (value === undefined || t.value === value)) {
@@ -204,7 +212,7 @@ export const compileCToWasm = (cSource, memFS = {}) => {
         const t = match(type, value);
         if (!t) {
             const got = peek() ? `${peek().type}(${peek().value})` : 'EOF';
-            throw new Error(`Expected ${value || type}, got ${got}`);
+            fail(`Expected ${value || type}, got ${got}`);
         }
         return t;
     };
@@ -248,7 +256,7 @@ export const compileCToWasm = (cSource, memFS = {}) => {
 
     const parsePrimary = () => {
         const t = peek();
-        if (!t) throw new Error('Unexpected end of expression');
+        if (!t) fail('Unexpected end of expression');
         if (t.type === 'NUMBER') {
             consume();
             emit(OP.I32_CONST, ...encodeSLEB(t.value));
@@ -314,7 +322,7 @@ export const compileCToWasm = (cSource, memFS = {}) => {
             emit(OP.LOCAL_GET, ...encodeULEB(idx));
             return;
         }
-        throw new Error(`Unexpected token in expression: ${t.value}`);
+        fail(`Unexpected token in expression: ${t.value}`, t);
     };
 
     const parseUnary = () => {
@@ -476,7 +484,11 @@ export const compileCToWasm = (cSource, memFS = {}) => {
             expect('OP', ')');
             parseStatement();
             if (stepTokens.length > 0) {
-                const savedTokens = tokens.splice(pos, 0, ...stepTokens, {type: 'OP', value: ';'});
+                const savedTokens = tokens.splice(pos, 0, ...stepTokens, {
+                    type: 'OP',
+                    value: ';',
+                    start: stepTokens.length ? stepTokens[stepTokens.length - 1].start : preprocessed.length
+                });
                 void savedTokens;
                 parseStatement();
             }
@@ -634,7 +646,7 @@ export const compileCToWasm = (cSource, memFS = {}) => {
     }
 
     if (!foundMain) {
-        throw new Error('Could not find int main(void) { ... }');
+        fail('Could not find int main(void) { ... }', null);
     }
 
     emit(OP.I32_CONST, ...encodeSLEB(0));
@@ -771,54 +783,29 @@ export const compileAndRunC = async (cSource, vm) => {
             vm.runtime.writeCinderConsole(text);
         }
     };
+    const runtime = vm && vm.runtime;
+    const usesCinderGL = /\bcinder_graphics\s*\(\s*3\s*,/.test(String(cSource));
+    const cinderGLExtension = runtime && runtime._cinderGLExtension;
+    if (usesCinderGL && !cinderGLExtension) {
+        throw new Error('Load CinderGL from the Extensions tab before running CinderGL calls.');
+    }
     const memFS = (vm && vm.runtime && vm.runtime.cinderMemFS) || {};
     const headerCount = (vm && vm.runtime && vm.runtime.cinderCustomHeaders && vm.runtime.cinderCustomHeaders.length) || 0;
     const wasmBytes = compileCToWasm(cSource, memFS);
     write(`[WASM] Compiled ${wasmBytes.length} bytes${headerCount ? ` (-I/workspace, ${headerCount} header(s))` : ''}.\n`);
-    const runtime = vm && vm.runtime;
+    if (usesCinderGL) await cinderGLExtension.prepareAssets();
     const surfaces = runtime && runtime.cinderGraphicsSurfaces;
     const graphicsHost = runtime ? ({extension, op, args, decodeCString}) => {
+        if (extension === 3) {
+            if (runtime._cinderGLExtension) {
+                runtime._cinderGLExtension.handleGraphics(op, args, decodeCString);
+            }
+            return;
+        }
         const surface = extension === 1 ? surfaces && surfaces.sdl :
             extension === 2 ? surfaces && surfaces.raylib :
                 surfaces && (surfaces.sdl || surfaces.raylib);
         const [a, b, c, d, e] = args;
-        if (extension === 3) {
-            if (op === 1) return;
-            if (op === 6 || op === 7) {
-                const stage = (runtime.targets || []).find(candidate => candidate.isStage);
-                if (!stage || typeof stage.setCostume !== 'function') return;
-                if (op === 6) {
-                    stage.setCostume(a - 1);
-                } else {
-                    const backdropName = decodeCString(a);
-                    const index = typeof stage.getCostumeIndexByName === 'function' ?
-                        stage.getCostumeIndexByName(backdropName) :
-                        (stage.getCostumes && stage.getCostumes().findIndex(costume => costume.name === backdropName));
-                    if (Number.isInteger(index) && index >= 0) stage.setCostume(index);
-                }
-                return;
-            }
-            const name = decodeCString(a);
-            const target = (runtime.targets || []).find(candidate =>
-                !candidate.isStage &&
-                String(typeof candidate.getName === 'function' ? candidate.getName() :
-                    candidate.sprite && candidate.sprite.name || candidate.name || '') === name
-            );
-            if (!target) return;
-            if (op === 2) {
-                target.setXY(b, c);
-                target.setSize(d);
-                target.setVisible(true);
-            } else if (op === 3) {
-                target.setCostume(b - 1);
-            } else if (op === 4) {
-                target.setVisible(Boolean(b));
-            } else if (op === 5) {
-                const effects = ['color', 'ghost', 'brightness'];
-                target.setEffect(effects[b] || 'ghost', c);
-            }
-            return;
-        }
         // Do not require ctx here: init/createWindow are responsible for
         // creating the canvas, and rejecting them makes every WASM graphics
         // program a silent no-op on its first call.

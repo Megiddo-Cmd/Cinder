@@ -30,6 +30,7 @@ const defaultBuiltinExtensions = {
     // cinder: C standard & graphics extensions
     sdl: () => require('../extensions/cinder_sdl'),
     raylib: () => require('../extensions/cinder_raylib'),
+    cindergl: () => require('../extensions/cinder_cindergl'),
     stdio: () => require('../extensions/cinder_stdio'),
     stdlib: () => require('../extensions/cinder_stdlib')
 };
@@ -78,7 +79,7 @@ const createExtensionService = extensionManager => {
 class ExtensionManager {
     _notifyCinderExtensionsChanged () {
         this.runtime.cinderGraphicsEnabled = Array.from(this._loadedExtensions.keys())
-            .some(id => ['sdl', 'raylib'].includes(id.toLowerCase()));
+            .some(id => ['sdl', 'raylib', 'cindergl'].includes(id.toLowerCase()));
         this.runtime.emit('CINDER_EXTENSIONS_CHANGED');
     }
 
