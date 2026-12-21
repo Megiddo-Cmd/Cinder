@@ -28,9 +28,19 @@ import {
 } from '../../src/lib/cinder-ios-ui-tree.js';
 
 const source = '#include "CinderGL.h"\nint main(void) { CinderGL_Init(); return 0; }\n';
+const exportModalSource = readFileSync(new URL('../../src/components/cinder-export-modal/cinder-export-modal.jsx', import.meta.url), 'utf8');
 const declarations = text => Array.from(text.matchAll(/\b(?:void|int|const\s+uint8_t\s*\*)\s+(CinderGL_\w+)\s*\(([^;]*)\)\s*;/g), match => [
     match[1], match[2].trim() === 'void' || !match[2].trim() ? 0 : match[2].split(',').length
 ]).sort(([a], [b]) => a.localeCompare(b));
+
+test('export modal uses the iOS stage simulator instead of an iOS app build', () => {
+    assert.match(exportModalSource, /platform: 'macos'/);
+    assert.match(exportModalSource, /CinderGLExtension\.createPreview\(vm\.runtime\)/);
+    assert.match(exportModalSource, /iOS stage simulator|iOS 무대 시뮬레이터/);
+    assert.match(exportModalSource, /Write blocks in the existing Cinder editor/);
+    assert.match(exportModalSource, /does not create or build an iOS app/);
+    assert.doesNotMatch(exportModalSource, /CinderIOSUIBuilder|Bundle Identifier|Minimum iOS|value="ios"/);
+});
 
 test('Xcode export preserves all four source language modes and includes a real native renderer', () => {
     for (const [language, mode] of Object.entries(XCODE_LANGUAGE_MODES)) {

@@ -230,6 +230,34 @@
     margin-top: 1rem;
 }
 
+.ios-simulator-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55rem;
+    font-size: 0.84rem;
+}
+
+.ios-simulator-controls select {
+    min-height: 2.2rem;
+    padding: 0.4rem 0.6rem;
+    border: 1px solid #b9b9c3;
+    border-radius: 0.35rem;
+    color: #303038;
+    background: #fff;
+    font: inherit;
+}
+
+.ios-glass-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.ios-glass-toggle input {
+    accent-color: #6b70c8;
+}
+
 .ios-device {
     width: min(17rem, 100%);
     aspect-ratio: 9 / 19.5;
@@ -250,8 +278,7 @@
 }
 
 .ios-status-bar,
-.ios-app-header,
-.ios-tab-bar {
+.ios-simulator-header {
     padding: 0.65rem 0.8rem;
     font-size: 0.7rem;
 }
@@ -262,10 +289,25 @@
     font-weight: 700;
 }
 
-.ios-app-header {
+.ios-simulator-header {
     border-bottom: 1px solid #ececf0;
     font-size: 0.85rem;
     font-weight: 700;
+}
+
+.ios-device-glass {
+    background:
+        radial-gradient(ellipse at 16% 18%, rgba(255, 197, 126, 0.88), transparent 43%),
+        radial-gradient(ellipse at 82% 32%, rgba(129, 153, 255, 0.8), transparent 45%),
+        radial-gradient(ellipse at 48% 92%, rgba(221, 135, 220, 0.78), transparent 48%),
+        linear-gradient(145deg, #d8eaff, #f2dff2 54%, #fff1dc);
+}
+
+.ios-device-glass .ios-status-bar,
+.ios-device-glass .ios-simulator-header {
+    background: rgba(255, 255, 255, 0.26);
+    -webkit-backdrop-filter: blur(12px) saturate(1.4);
+    backdrop-filter: blur(12px) saturate(1.4);
 }
 
 .ios-stage {
@@ -279,6 +321,13 @@
     border-radius: 0.75rem;
     background: #f5f7fa;
     text-align: center;
+}
+
+.ios-device-glass .ios-stage {
+    border: 1px solid rgba(255, 255, 255, 0.68);
+    background: rgba(255, 255, 255, 0.28);
+    -webkit-backdrop-filter: blur(12px) saturate(1.4);
+    backdrop-filter: blur(12px) saturate(1.4);
 }
 
 .ios-stage span {
@@ -309,11 +358,6 @@
 
 .ios-stage-tablet {
     border: 1px solid #e1e1e6;
-}
-
-.ios-tab-bar {
-    border-top: 1px solid #ececf0;
-    text-align: center;
 }
 
 @media (max-width: 640px) {
