@@ -62,10 +62,10 @@ const blockColors = {
         quaternary: '#E64D00'
     },
     more: {
-        primary: '#FF6680',
-        secondary: '#FF4D6A',
-        tertiary: '#FF3355',
-        quaternary: '#FF3355'
+        primary: '#FF7A1A',
+        secondary: '#E66A12',
+        tertiary: '#CC5D00',
+        quaternary: '#CC5D00'
     },
     addons: {
         primary: '#29beb8',

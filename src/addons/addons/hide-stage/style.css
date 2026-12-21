@@ -16,9 +16,6 @@
   padding: 0;
 }
 
-.sa-stage-hidden
-  [class*="stage-wrapper_stage-wrapper_"]:not([class*="stage-wrapper_full-screen_"])
-  [class*="controls_controls-container_"],
 .sa-stage-hidden [class*="gui_target-wrapper_"] {
   display: none;
 }

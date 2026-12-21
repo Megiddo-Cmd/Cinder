@@ -1,24 +1,24 @@
 const guiColors = {
-    'motion-primary': '#ff4c4c',
-    'motion-primary-transparent': '#ff4c4ce6',
-    'motion-tertiary': '#cc3333',
+    'motion-primary': '#ff7a1a',
+    'motion-primary-transparent': '#ff7a1ae6',
+    'motion-tertiary': '#d95f12',
 
-    'looks-secondary': '#ff4c4c',
-    'looks-transparent': '#ff4d4d59',
-    'looks-light-transparent': '#ff4d4d26',
-    'looks-secondary-dark': 'hsla(0, 42%, 51%, 1)',
+    'looks-secondary': '#ff7a1a',
+    'looks-transparent': '#ff7a1a59',
+    'looks-light-transparent': '#ff7a1a26',
+    'looks-secondary-dark': 'hsla(24, 70%, 38%, 1)',
 
-    'extensions-primary': 'hsla(10, 85%, 65%, 1)',
-    'extensions-tertiary': 'hsla(10, 85%, 40%, 1)',
-    'extensions-transparent': 'hsla(10, 85%, 65%, 0.35)',
-    'extensions-light': 'hsla(10, 57%, 85%, 1)',
+    'extensions-primary': 'hsla(24, 85%, 65%, 1)',
+    'extensions-tertiary': 'hsla(24, 85%, 40%, 1)',
+    'extensions-transparent': 'hsla(24, 85%, 65%, 0.35)',
+    'extensions-light': 'hsla(24, 57%, 85%, 1)',
 
-    'drop-highlight': '#ff8c8c'
+    'drop-highlight': '#ffc266'
 };
 
 const blockColors = {
-    checkboxActiveBackground: '#ff4c4c',
-    checkboxActiveBorder: '#cc3333'
+    checkboxActiveBackground: '#ff7a1a',
+    checkboxActiveBorder: '#d95f12'
 };
 
 export {

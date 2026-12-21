@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {compileCToWasm, runWasmBytes} from '../../src/lib/cinder-wasm-compiler.js';
+import {compileCToWasm, hasCinderBlocks, runWasmBytes} from '../../src/lib/cinder-wasm-compiler.js';
 import {generateCSourceFromVM} from '../../src/lib/cinder-c-generator.js';
 
 test('generateCSourceFromVM resolves data_variable and auto-adds & in c_scanf', () => {
@@ -101,6 +101,39 @@ test('generateCSourceFromVM joins format specifiers, escapes, and multi-argument
     const source = generateCSourceFromVM(vm);
     assert.match(source, /scanf\("%d%s", &age, name\);/);
     assert.match(source, /printf\("%d%s\\n", age, name\);/);
+});
+
+test('C string literal reporter quotes and escapes plain text', () => {
+    const blockMap = {
+        main: {id: 'main', opcode: 'c_main', inputs: {BODY: {block: 'call'}}, fields: {}, next: null},
+        call: {
+            id: 'call', opcode: 'c_call', inputs: {NAME: {shadow: 'name'}, ARGS: {block: 'quoted'}}, fields: {}, next: null
+        },
+        name: {id: 'name', opcode: 'text', inputs: {}, fields: {TEXT: {value: 'consume_text'}}, next: null},
+        quoted: {id: 'quoted', opcode: 'c_string_literal', inputs: {TEXT: {shadow: 'rawText'}}, fields: {}, next: null},
+        rawText: {id: 'rawText', opcode: 'text', inputs: {}, fields: {TEXT: {value: 'Hello "C"\nworld'}}, next: null}
+    };
+    const vm = {
+        editingTarget: {blocks: {getScripts: () => ['main'], getBlock: id => blockMap[id] || null}}
+    };
+    const source = generateCSourceFromVM(vm);
+    assert.ok(source.includes('consume_text("Hello \\"C\\"\\nworld");'));
+});
+
+test('C function definition emits the selected return type and typed parameter declarations', () => {
+    const blockMap = {
+        function: {
+            id: 'function', opcode: 'c_function', inputs: {NAME: {shadow: 'name'}, PARAMS: {shadow: 'params'}},
+            fields: {TYPE: {value: 'int'}}, next: null
+        },
+        name: {id: 'name', opcode: 'text', inputs: {}, fields: {TEXT: {value: 'combine'}}, next: null},
+        params: {id: 'params', opcode: 'text', inputs: {}, fields: {TEXT: {value: 'int left, float right'}}, next: null}
+    };
+    const vm = {
+        editingTarget: {blocks: {getScripts: () => ['function'], getBlock: id => blockMap[id] || null}}
+    };
+    const source = generateCSourceFromVM(vm);
+    assert.match(source, /int combine\(int left, float right\) \{/);
 });
 
 test('compileCToWasm compiles C loops, conditionals, and printf into valid WebAssembly', async () => {
@@ -224,4 +257,80 @@ test('WASM C generation replaces SDL_Rect and raylib drawing with stage graphics
     await runWasmBytes(compileCToWasm(source), null, call => calls.push(call));
     assert.deepEqual(calls.map(call => [call.extension, call.op]), [[1, 5], [2, 7]]);
     assert.equal(calls[1].decodeCString(calls[1].args[0]), 'Hello raylib!');
+});
+
+test('CinderGL backdrop bridge selects Scratch stage backdrops by index and name', async () => {
+    const {compileAndRunC} = await import('../../src/lib/cinder-wasm-compiler.js');
+    const blockMap = {
+        main: {id: 'main', opcode: 'c_main', inputs: {BODY: {block: 'byIndex'}}, fields: {}, next: null},
+        byIndex: {
+            id: 'byIndex', opcode: 'cinder_gl_setBackdrop', inputs: {BACKDROP: {block: 'index'}},
+            fields: {}, next: 'byName'
+        },
+        index: {id: 'index', opcode: 'math_number', inputs: {}, fields: {NUM: {value: '2'}}, next: null},
+        byName: {
+            id: 'byName', opcode: 'cinder_gl_setBackdropByName', inputs: {BACKDROP: {block: 'name'}},
+            fields: {}, next: null
+        },
+        name: {id: 'name', opcode: 'text', inputs: {}, fields: {TEXT: {value: 'night'}}, next: null}
+    };
+    const selected = [];
+    const stage = {
+        isStage: true,
+        getCostumeIndexByName: name => (name === 'night' ? 0 : -1),
+        setCostume: index => selected.push(index)
+    };
+    const vm = {
+        editingTarget: {blocks: {getScripts: () => ['main'], getBlock: id => blockMap[id] || null}},
+        runtime: {targets: [stage], writeCinderConsole: () => {}}
+    };
+    const source = generateCSourceFromVM(vm, {wasm: true});
+    assert.match(source, /cinder_graphics\(3, 6, 2,/);
+    assert.match(source, /cinder_graphics\(3, 7, "night",/);
+    await compileAndRunC(source, vm);
+    assert.deepEqual(selected, [1, 0]);
+});
+
+test('CinderGL-only scripts are recognized as runnable Cinder code', () => {
+    const block = {id: 'bridge', opcode: 'cinder_gl_setBackdrop', inputs: {}, fields: {}, next: null};
+    const vm = {
+        editingTarget: {blocks: {getScripts: () => ['bridge'], getBlock: () => block}}
+    };
+    assert.equal(hasCinderBlocks(vm), true);
+});
+
+test('native generation keeps SDL/raylib header APIs and generic calls available', () => {
+    const blockMap = {
+        main: {id: 'main', opcode: 'c_main', inputs: {BODY: {block: 'clear'}}, fields: {}, next: null},
+        clear: {id: 'clear', opcode: 'sdl_renderClear', inputs: {}, fields: {}, next: 'draw'},
+        draw: {
+            id: 'draw', opcode: 'raylib_drawText',
+            inputs: {
+                TEXT: {block: 'text'}, X: {block: 'x'}, Y: {block: 'y'},
+                SIZE: {block: 'size'}, COLOR: {block: 'color'}
+            },
+            fields: {}, next: 'nativeCall'
+        },
+        text: {id: 'text', opcode: 'text', inputs: {}, fields: {TEXT: {value: 'native API'}}, next: null},
+        x: {id: 'x', opcode: 'math_number', inputs: {}, fields: {NUM: {value: '10'}}, next: null},
+        y: {id: 'y', opcode: 'math_number', inputs: {}, fields: {NUM: {value: '20'}}, next: null},
+        size: {id: 'size', opcode: 'math_number', inputs: {}, fields: {NUM: {value: '18'}}, next: null},
+        color: {id: 'color', opcode: 'text', inputs: {}, fields: {TEXT: {value: 'RED'}}, next: null},
+        nativeCall: {
+            id: 'nativeCall', opcode: 'c_call',
+            inputs: {NAME: {block: 'function'}, ARGS: {block: 'args'}}, fields: {}, next: null
+        },
+        function: {id: 'function', opcode: 'text', inputs: {}, fields: {TEXT: {value: 'DrawFPS'}}, next: null},
+        args: {id: 'args', opcode: 'text', inputs: {}, fields: {TEXT: {value: '10, 10'}}, next: null}
+    };
+    const vm = {
+        editingTarget: {blocks: {getScripts: () => ['main'], getBlock: id => blockMap[id] || null}},
+        extensionManager: {isExtensionLoaded: id => id === 'sdl' || id === 'raylib'}
+    };
+    const source = generateCSourceFromVM(vm);
+    assert.match(source, /#include <SDL2\/SDL\.h>/);
+    assert.match(source, /#include "raylib\.h"/);
+    assert.match(source, /SDL_RenderClear\(renderer\);/);
+    assert.match(source, /DrawText\("native API", 10, 20, 18, RED\);/);
+    assert.match(source, /DrawFPS\(10, 10\);/);
 });

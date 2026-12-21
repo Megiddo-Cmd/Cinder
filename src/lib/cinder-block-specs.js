@@ -108,14 +108,15 @@ export const cinderCategories = [
         {id: 'c_pow', label: '거듭제곱 %1 의 %2 승', args: [value('BASE', '2'), value('EXP', '3')], reporter: true},
         {id: 'c_sqrt', label: '제곱근 %1', args: [value('VALUE', '16')], reporter: true},
         {id: 'c_strlen', label: '문자열 길이 %1', args: [word('VALUE', 'str')], reporter: true},
+        {id: 'c_string_literal', label: '문자열 “ %1 ”', args: [word('TEXT', '텍스트')], output: 'String'},
         {id: 'c_strcpy', label: '문자열 복사 %1 에 %2', args: [word('DEST', 'dst'), word('SRC', 'src')]},
         {id: 'c_escape_sequence', label: '이스케이프 %1', args: [menu('ESC', escapeOptionsKo)],
             englishOptions: {ESC: escapeOptionsEn}, reporter: true}
     ]},
-    {name: '함수', en: 'Functions', color: '#ff6680', blocks: [
+    {name: '함수', en: 'Functions', color: '#ff7a1a', blocks: [
         {id: 'c_main', label: '프로그램 시작할 때 (main)', bodies: ['BODY'], top: true},
-        {id: 'c_function', label: '함수 정의 반환 %1 이름 %2 매개변수 %3',
-            args: [menu('TYPE', [['void', 'void'], ...types]), word('NAME', 'add'), word('PARAMS', 'int a, int b')],
+        {id: 'c_function', label: 'C 함수 정의 반환형 %1 이름 %2 매개변수 선언 %3',
+            args: [menu('TYPE', [['void', 'void'], ...types]), word('NAME', 'add'), word('PARAMS', 'int a, float b')],
             bodies: ['BODY'], top: true},
         {id: 'c_call', label: '함수 %1 실행 %2', args: [word('NAME', 'add'), word('ARGS', '3, 5')]},
         {id: 'c_call_value', label: '함수 %1 실행 %2', args: [word('NAME', 'add'), word('ARGS', '3, 5')],
@@ -131,7 +132,9 @@ export const cinderCategories = [
         {id: 'cinder_gl_setSpriteVisible', label: '스프라이트 %1 보이기 %2',
             args: [word('SPRITE', 'Sprite1'), menu('VISIBLE', [['보이기', '1'], ['숨기기', '0']])]},
         {id: 'cinder_gl_setSpriteEffect', label: '스프라이트 %1 효과 %2 를 %3 으로 설정',
-            args: [word('SPRITE', 'Sprite1'), menu('EFFECT', [['색깔', 'color'], ['유령', 'ghost'], ['밝기', 'brightness']]), value('VALUE', '0')]}
+            args: [word('SPRITE', 'Sprite1'), menu('EFFECT', [['색깔', 'color'], ['유령', 'ghost'], ['밝기', 'brightness']]), value('VALUE', '0')]},
+        {id: 'cinder_gl_setBackdrop', label: '무대 배경을 %1 번째로 바꾸기', args: [value('BACKDROP', '1')]},
+        {id: 'cinder_gl_setBackdropByName', label: '무대 배경을 이름 %1 로 바꾸기', args: [word('BACKDROP', 'backdrop1')]}
     ]}
 ];
 
@@ -177,7 +180,7 @@ const englishLabels = {
     c_cast: 'cast to %1 %2',
     c_sizeof: 'sizeof %1',
     c_main: 'when program starts (main)',
-    c_function: 'define function returning %1 name %2 parameters %3',
+    c_function: 'define C function return type %1 name %2 parameters (type name) %3',
     c_call: 'call %1 with %2',
     c_call_value: 'call %1 with %2',
     c_return: 'return %1',
@@ -185,6 +188,7 @@ const englishLabels = {
     c_pow: 'power %1 to %2',
     c_sqrt: 'square root %1',
     c_strlen: 'string length %1',
+    c_string_literal: 'string “ %1 ”',
     c_strcpy: 'copy %2 into %1',
     c_escape_sequence: 'escape %1',
     c_malloc: 'allocate %1 bytes (malloc)',
@@ -195,7 +199,9 @@ const englishLabels = {
     cinder_gl_drawSprite: 'show sprite %1 at x %2 y %3 size %4',
     cinder_gl_setSpriteCostume: 'set sprite %1 costume to %2',
     cinder_gl_setSpriteVisible: 'set sprite %1 visible %2',
-    cinder_gl_setSpriteEffect: 'set sprite %1 effect %2 to %3'
+    cinder_gl_setSpriteEffect: 'set sprite %1 effect %2 to %3',
+    cinder_gl_setBackdrop: 'set stage backdrop to number %1',
+    cinder_gl_setBackdropByName: 'set stage backdrop to name %1'
 };
 
 export const registerCinderBlocks = ScratchBlocks => {
@@ -257,10 +263,10 @@ const blockXml = spec => `<block type="${spec.id}">
 </block>`;
 
 export const installCinderCategories = (workspace, vm) => {
-    const install = (key, originalKey, getSpecs) => {
+    const install = (key, originalKey, getSpecs, includeOriginal = true) => {
         const original = workspace.getToolboxCategoryCallback(originalKey);
         workspace.registerToolboxCategoryCallback(key, target => {
-            const builtins = original ? original(target) : [];
+            const builtins = includeOriginal && original ? original(target) : [];
             const specs = typeof getSpecs === 'function' ? getSpecs() : getSpecs;
             const xml = `<xml>${specs.map(blockXml).join('')}</xml>`;
             const dom = window.ScratchBlocks.Xml.textToDom(xml);
@@ -272,7 +278,8 @@ export const installCinderCategories = (workspace, vm) => {
         const hasStdlib = vm && vm.extensionManager && vm.extensionManager.isExtensionLoaded('stdlib');
         return hasStdlib ? varSpecs : varSpecs.filter(spec => !['c_malloc', 'c_free'].includes(spec.id));
     });
-    install('CINDER_FUNCTIONS', 'PROCEDURE', cinderCategories[6].blocks.filter(spec => spec.id === 'c_main'));
+    const functionSpecs = cinderCategories[6].blocks.filter(spec => ['c_main', 'c_function'].includes(spec.id));
+    install('CINDER_FUNCTIONS', 'PROCEDURE', functionSpecs, false);
 };
 
 export const makeCinderToolbox = (locale, categoriesXML = []) => {

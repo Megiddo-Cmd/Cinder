@@ -11,6 +11,7 @@ test('parseCinderHeaderExtensionId parses standard and graphics headers', () => 
     assert.equal(parseCinderHeaderExtensionId('"raylib.h"'), 'raylib');
     assert.equal(parseCinderHeaderExtensionId('stdio.h'), 'stdio');
     assert.equal(parseCinderHeaderExtensionId('<stdlib.h>'), 'stdlib');
+    assert.equal(parseCinderHeaderExtensionId('CinderGL.h'), null);
     assert.equal(parseCinderHeaderExtensionId('unknown.h'), null);
     assert.equal(parseCinderHeaderExtensionId(''), null);
 });

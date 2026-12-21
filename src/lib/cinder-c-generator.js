@@ -30,6 +30,12 @@ const cStringLiteral = raw => {
     return `"${text.replace(/(?<!\\)"/g, '\\"')}"`;
 };
 
+const cStringLiteralFromText = raw => {
+    const text = String(raw ?? '').replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+        .replace(/\r/g, '\\r').replace(/\n/g, '\\n').replace(/\t/g, '\\t');
+    return `"${text}"`;
+};
+
 const collectJoinedArgs = (blocks, blockId, fallback = '0', ctx = {}) => {
     const block = blocks.getBlock(blockId);
     if (!block) return [fallback];
@@ -131,6 +137,8 @@ const exprFromBlock = (blocks, blockId, fallback = '0', ctx = {}) => {
         return getFieldValue(block, 'escapeMenu', '\\n');
     case 'c_escape_sequence':
         return getFieldValue(block, 'ESC', '\\n');
+    case 'c_string_literal':
+        return cStringLiteralFromText(getInputValue(blocks, block, 'TEXT', '', ctx));
     case 'stdio_formatSpecifier':
         return getInputValue(blocks, block, 'FMT', '%d', ctx);
     case 'stdio_escapeSequence':
@@ -364,6 +372,10 @@ const statementFromBlock = (blocks, block, depth = 1, ctx = {}) => {
         const effect = effects[getFieldValue(block, 'EFFECT', 'ghost')] ?? 1;
         return ctx.wasm ? `${pad}cinder_graphics(3, 5, ${cStringLiteral(getInputValue(blocks, block, 'SPRITE', 'Sprite1'))}, ${effect}, ${getInputValue(blocks, block, 'VALUE', '0')}, 0, 0, 0);` : `${pad}CinderGL_SetSpriteEffect(${cStringLiteral(getInputValue(blocks, block, 'SPRITE', 'Sprite1'))}, ${effect}, ${getInputValue(blocks, block, 'VALUE', '0')});`;
     }
+    case 'cinder_gl_setBackdrop':
+        return ctx.wasm ? `${pad}cinder_graphics(3, 6, ${getInputValue(blocks, block, 'BACKDROP', '1')}, 0, 0, 0, 0, 0);` : `${pad}CinderGL_SetBackdrop(${getInputValue(blocks, block, 'BACKDROP', '1')});`;
+    case 'cinder_gl_setBackdropByName':
+        return ctx.wasm ? `${pad}cinder_graphics(3, 7, ${cStringLiteral(getInputValue(blocks, block, 'BACKDROP', 'backdrop1'))}, 0, 0, 0, 0, 0);` : `${pad}CinderGL_SetBackdropByName(${cStringLiteral(getInputValue(blocks, block, 'BACKDROP', 'backdrop1'))});`;
     default:
         return `${pad}/* ${block.opcode} */`;
     }

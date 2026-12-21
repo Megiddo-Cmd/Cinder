@@ -145,9 +145,9 @@
 }
 
 .primary-button {
-    border: 1px solid #c65422;
+    border: 1px solid #d95f12;
     color: #fff;
-    background: #e66c34;
+    background: #ff7a1a;
     cursor: pointer;
 }
 
@@ -180,7 +180,7 @@
 
 .progress-area progress {
     width: 100%;
-    accent-color: #e66c34;
+    accent-color: #ff7a1a;
 }
 
 .note {

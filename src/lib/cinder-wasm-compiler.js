@@ -784,6 +784,20 @@ export const compileAndRunC = async (cSource, vm) => {
         const [a, b, c, d, e] = args;
         if (extension === 3) {
             if (op === 1) return;
+            if (op === 6 || op === 7) {
+                const stage = (runtime.targets || []).find(candidate => candidate.isStage);
+                if (!stage || typeof stage.setCostume !== 'function') return;
+                if (op === 6) {
+                    stage.setCostume(a - 1);
+                } else {
+                    const backdropName = decodeCString(a);
+                    const index = typeof stage.getCostumeIndexByName === 'function' ?
+                        stage.getCostumeIndexByName(backdropName) :
+                        (stage.getCostumes && stage.getCostumes().findIndex(costume => costume.name === backdropName));
+                    if (Number.isInteger(index) && index >= 0) stage.setCostume(index);
+                }
+                return;
+            }
             const name = decodeCString(a);
             const target = (runtime.targets || []).find(candidate =>
                 !candidate.isStage &&
@@ -832,7 +846,8 @@ export const hasCinderBlocks = vm => {
     if (!blocks || typeof blocks.getScripts !== 'function') return false;
     return blocks.getScripts().some(id => {
         const block = blocks.getBlock(id);
-        return block && typeof block.opcode === 'string' && block.opcode.startsWith('c_');
+        return block && typeof block.opcode === 'string' &&
+            (block.opcode.startsWith('c_') || block.opcode.startsWith('cinder_gl_'));
     });
 };
 
