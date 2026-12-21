@@ -351,6 +351,19 @@ const statementFromBlock = (blocks, block, depth = 1, ctx = {}) => {
         return ctx.wasm ? `${pad}cinder_graphics(2, 8, 0, 0, 0, 0, 0, 0);` : `${pad}EndDrawing();`;
     case 'raylib_closeWindow':
         return ctx.wasm ? `${pad}cinder_graphics(2, 9, 0, 0, 0, 0, 0, 0);` : `${pad}CloseWindow();`;
+    case 'cinder_gl_init':
+        return ctx.wasm ? `${pad}cinder_graphics(3, 1, 0, 0, 0, 0, 0, 0);` : `${pad}CinderGL_Init();`;
+    case 'cinder_gl_drawSprite':
+        return ctx.wasm ? `${pad}cinder_graphics(3, 2, ${cStringLiteral(getInputValue(blocks, block, 'SPRITE', 'Sprite1'))}, ${getInputValue(blocks, block, 'X', '0')}, ${getInputValue(blocks, block, 'Y', '0')}, ${getInputValue(blocks, block, 'SIZE', '100')}, 0, 0);` : `${pad}CinderGL_DrawSprite(${cStringLiteral(getInputValue(blocks, block, 'SPRITE', 'Sprite1'))}, ${getInputValue(blocks, block, 'X', '0')}, ${getInputValue(blocks, block, 'Y', '0')}, ${getInputValue(blocks, block, 'SIZE', '100')});`;
+    case 'cinder_gl_setSpriteCostume':
+        return ctx.wasm ? `${pad}cinder_graphics(3, 3, ${cStringLiteral(getInputValue(blocks, block, 'SPRITE', 'Sprite1'))}, ${getInputValue(blocks, block, 'COSTUME', '1')}, 0, 0, 0, 0);` : `${pad}CinderGL_SetSpriteCostume(${cStringLiteral(getInputValue(blocks, block, 'SPRITE', 'Sprite1'))}, ${getInputValue(blocks, block, 'COSTUME', '1')});`;
+    case 'cinder_gl_setSpriteVisible':
+        return ctx.wasm ? `${pad}cinder_graphics(3, 4, ${cStringLiteral(getInputValue(blocks, block, 'SPRITE', 'Sprite1'))}, ${getFieldValue(block, 'VISIBLE', '1')}, 0, 0, 0, 0);` : `${pad}CinderGL_SetSpriteVisible(${cStringLiteral(getInputValue(blocks, block, 'SPRITE', 'Sprite1'))}, ${getFieldValue(block, 'VISIBLE', '1')});`;
+    case 'cinder_gl_setSpriteEffect': {
+        const effects = {color: 0, ghost: 1, brightness: 2};
+        const effect = effects[getFieldValue(block, 'EFFECT', 'ghost')] ?? 1;
+        return ctx.wasm ? `${pad}cinder_graphics(3, 5, ${cStringLiteral(getInputValue(blocks, block, 'SPRITE', 'Sprite1'))}, ${effect}, ${getInputValue(blocks, block, 'VALUE', '0')}, 0, 0, 0);` : `${pad}CinderGL_SetSpriteEffect(${cStringLiteral(getInputValue(blocks, block, 'SPRITE', 'Sprite1'))}, ${effect}, ${getInputValue(blocks, block, 'VALUE', '0')});`;
+    }
     default:
         return `${pad}/* ${block.opcode} */`;
     }

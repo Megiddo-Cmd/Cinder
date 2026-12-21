@@ -30,7 +30,7 @@ export const cinderCategories = [
     {name: '전처리기', en: 'Preprocessor', color: '#e44884', blocks: [
         {id: 'c_include', label: '표준 헤더 %1 불러오기', args: [word('HEADER', 'stdio.h')], top: true},
         {id: 'c_header_token', label: '%1', args: [menu('HEADER',
-            [['stdio.h', 'stdio.h'], ['stdlib.h', 'stdlib.h'], ['SDL.h', 'SDL.h'], ['raylib.h', 'raylib.h'], ['math.h', 'math.h'], ['string.h', 'string.h']])],
+            [['stdio.h', 'stdio.h'], ['stdlib.h', 'stdlib.h'], ['SDL.h', 'SDL.h'], ['raylib.h', 'raylib.h'], ['CinderGL.h', 'CinderGL.h'], ['math.h', 'math.h'], ['string.h', 'string.h']])],
         output: 'CINDER_HEADER'},
         {id: 'c_include_local', label: '내 헤더 파일 %1 불러오기', args: [word('HEADER', '"my.h"')], top: true},
         {id: 'c_define', label: '기호 상수 %1 를 %2 로 정의', args: [word('NAME', 'PI'), value('VALUE', '3.14')], top: true},
@@ -121,6 +121,17 @@ export const cinderCategories = [
         {id: 'c_call_value', label: '함수 %1 실행 %2', args: [word('NAME', 'add'), word('ARGS', '3, 5')],
             reporter: true},
         {id: 'c_return', label: '값 %1 반환하고 함수 종료 (return)', args: [value('VALUE')]}
+    ]},
+    {name: 'CinderGL 스프라이트', en: 'CinderGL Sprites', color: '#5b8def', blocks: [
+        {id: 'cinder_gl_init', label: 'CinderGL 초기화', top: true},
+        {id: 'cinder_gl_drawSprite', label: '스프라이트 %1 를 x %2 y %3 크기 %4 로 표시',
+            args: [word('SPRITE', 'Sprite1'), value('X', '0'), value('Y', '0'), value('SIZE', '100')]},
+        {id: 'cinder_gl_setSpriteCostume', label: '스프라이트 %1 모양 %2 로 바꾸기',
+            args: [word('SPRITE', 'Sprite1'), value('COSTUME', '1')]},
+        {id: 'cinder_gl_setSpriteVisible', label: '스프라이트 %1 보이기 %2',
+            args: [word('SPRITE', 'Sprite1'), menu('VISIBLE', [['보이기', '1'], ['숨기기', '0']])]},
+        {id: 'cinder_gl_setSpriteEffect', label: '스프라이트 %1 효과 %2 를 %3 으로 설정',
+            args: [word('SPRITE', 'Sprite1'), menu('EFFECT', [['색깔', 'color'], ['유령', 'ghost'], ['밝기', 'brightness']]), value('VALUE', '0')]}
     ]}
 ];
 
@@ -179,7 +190,12 @@ const englishLabels = {
     c_malloc: 'allocate %1 bytes (malloc)',
     c_free: 'free %1',
     c_fopen: 'open file %1 mode %2 as %3',
-    c_fclose: 'close file %1'
+    c_fclose: 'close file %1',
+    cinder_gl_init: 'initialize CinderGL',
+    cinder_gl_drawSprite: 'show sprite %1 at x %2 y %3 size %4',
+    cinder_gl_setSpriteCostume: 'set sprite %1 costume to %2',
+    cinder_gl_setSpriteVisible: 'set sprite %1 visible %2',
+    cinder_gl_setSpriteEffect: 'set sprite %1 effect %2 to %3'
 };
 
 export const registerCinderBlocks = ScratchBlocks => {

@@ -159,6 +159,28 @@ test('compileAndRunC lets SDL initialize a surface before its context exists', a
     assert.deepEqual(calls, ['init']);
 });
 
+test('CinderGL sprite calls update the Scratch target through the active graphics surface', async () => {
+    const {compileAndRunC} = await import('../../src/lib/cinder-wasm-compiler.js');
+    const calls = [];
+    const target = {
+        name: 'Sprite1',
+        isStage: false,
+        setXY: (...args) => calls.push(['xy', ...args]),
+        setSize: value => calls.push(['size', value]),
+        setVisible: value => calls.push(['visible', value])
+    };
+    const surface = {ctx: null};
+    await compileAndRunC(
+        'int main(void) { cinder_graphics(3, 2, "Sprite1", 12, 34, 80, 0, 0); return 0; }',
+        {runtime: {
+            cinderGraphicsSurfaces: {sdl: surface},
+            targets: [target],
+            writeCinderConsole: () => {}
+        }}
+    );
+    assert.deepEqual(calls, [['xy', 12, 34], ['size', 80], ['visible', true]]);
+});
+
 test('raylib WindowShouldClose returns the current host window state', async () => {
     const wasmBytes = compileCToWasm('int main(void) { if (cinder_should_close()) return 1; return 0; }');
     const host = () => {};

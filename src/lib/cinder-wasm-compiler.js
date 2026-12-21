@@ -144,6 +144,8 @@ const BUILTIN_HEADERS = new Set([
     'math.h',
     'raylib.h',
     'SDL.h',
+    'CinderGL.h',
+    'CinderGL.hpp',
     'stdio.h',
     'stdlib.h',
     'string.h'
@@ -776,14 +778,35 @@ export const compileAndRunC = async (cSource, vm) => {
     const runtime = vm && vm.runtime;
     const surfaces = runtime && runtime.cinderGraphicsSurfaces;
     const graphicsHost = surfaces ? ({extension, op, args, decodeCString}) => {
-        const surface = surfaces[extension === 1 ? 'sdl' : 'raylib'];
+        const surface = extension === 1 ? surfaces.sdl : extension === 2 ? surfaces.raylib : surfaces.sdl || surfaces.raylib;
         // Do not require ctx here: init/createWindow are responsible for
         // creating the canvas, and rejecting them makes every WASM graphics
         // program a silent no-op on its first call.
         if (!surface) return;
+        const [a, b, c, d, e] = args;
+        if (extension === 3) {
+            if (op === 1) return;
+            const name = decodeCString(a);
+            const target = (runtime.targets || []).find(candidate =>
+                !candidate.isStage && String(candidate.name || '') === name
+            );
+            if (!target) return;
+            if (op === 2) {
+                target.setXY(b, c);
+                target.setSize(d);
+                target.setVisible(true);
+            } else if (op === 3) {
+                target.setCostume(b - 1);
+            } else if (op === 4) {
+                target.setVisible(Boolean(b));
+            } else if (op === 5) {
+                const effects = ['color', 'ghost', 'brightness'];
+                target.setEffect(effects[b] || 'ghost', c);
+            }
+            return;
+        }
         const ext = extension === 1 ? runtime._cinderSDLExtension : runtime._cinderRaylibExtension;
         if (!ext) return;
-        const [a, b, c, d, e] = args;
         if (extension === 1) {
             const calls = {1: () => ext.init(), 2: () => ext.createWindow({WIDTH: a, HEIGHT: b}), 3: () => ext.setRenderDrawColor({R: a, G: b, B: c, A: d}), 4: () => ext.renderClear(), 5: () => ext.renderFillRect({X: a, Y: b, W: c, H: d}), 6: () => ext.renderDrawLine({X1: a, Y1: b, X2: c, Y2: d}), 7: () => ext.renderPresent(), 8: () => ext.delay({MS: a}), 9: () => ext.quit()};
             if (calls[op]) calls[op]();

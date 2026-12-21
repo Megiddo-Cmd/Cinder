@@ -2,6 +2,8 @@ const HEADER_EXTENSION_MAP = {
     sdl: 'sdl',
     sdl2: 'sdl',
     raylib: 'raylib',
+    cinder_gl: 'cinder-gl',
+    cindergl: 'cinder-gl',
     stdio: 'stdio',
     stdlib: 'stdlib'
 };
