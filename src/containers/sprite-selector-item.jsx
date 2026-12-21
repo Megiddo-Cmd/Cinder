@@ -82,6 +82,7 @@ class SpriteSelectorItem extends React.PureComponent {
         }
     }
     handleMouseDown (e) {
+        if (this.props.reorderDisabled) return;
         this.dragRecognizer.start(e);
     }
     handleClick (e) {
@@ -129,6 +130,7 @@ class SpriteSelectorItem extends React.PureComponent {
             dragPayload,
             receivedBlocks,
             costumeURL,
+            reorderDisabled,
             vm,
             ...props
         } = this.props;
@@ -168,6 +170,7 @@ SpriteSelectorItem.propTypes = {
     onDuplicateButtonClick: PropTypes.func,
     onExportButtonClick: PropTypes.func,
     receivedBlocks: PropTypes.bool.isRequired,
+    reorderDisabled: PropTypes.bool,
     selected: PropTypes.bool,
     vm: PropTypes.instanceOf(VM).isRequired
 };

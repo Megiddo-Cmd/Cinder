@@ -1,7 +1,9 @@
 import twTranslations from './generated-translations.json';
+import {brandUiMessages} from '../cinder-branding.js';
 
 const cinderTranslations = {
     en: {
+        'cinder.contact': 'Contact us',
         'tw.guiDefaultTitle': 'Block-based C Compiler',
         'cinder.console.header': '>_ Standard console mode',
         'cinder.console.dockedHeader': '>_ Console log',
@@ -53,6 +55,7 @@ const cinderTranslations = {
         'cinder.footer.licenses': 'Open Source Licenses'
     },
     ko: {
+        'cinder.contact': '문의하기',
         'tw.guiDefaultTitle': '블록형 C 컴파일러',
         'cinder.console.header': '>_ 표준 콘솔 모드',
         'cinder.console.dockedHeader': '>_ 콘솔 로그',
@@ -113,10 +116,12 @@ const addAdditionalTranslations = editorMessages => {
         }
         const cinderMixIn = cinderTranslations[locale.toLowerCase()] || cinderTranslations.en;
         Object.assign(editorMessages[locale], cinderMixIn);
+        brandUiMessages(editorMessages[locale]);
     }
 
     // We reuse our `es` translations for `es-419` instead of maintaining separate translations.
     Object.assign(editorMessages['es-419'], twTranslations.es, cinderTranslations.en);
+    brandUiMessages(editorMessages['es-419']);
 };
 
 export default addAdditionalTranslations;

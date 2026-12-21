@@ -12,13 +12,16 @@ import Question from '../../containers/question.jsx';
 import MicIndicator from '../mic-indicator/mic-indicator.jsx';
 import {STAGE_DISPLAY_SIZES} from '../../lib/layout-constants.js';
 import {getStageDimensions, getMinWidth} from '../../lib/screen-utils.js';
+import {getCoordinateGrid, getStageImageRendering, getSurfaceFit} from '../../lib/cinder-stage-management';
 import styles from './stage.css';
 
 const StageComponent = props => {
     const {
         canvas,
         customStageSize,
+        displaySettings,
         dragRef,
+        graphicsSize,
         isColorPicking,
         isFullScreen,
         isPlayerOnly,
@@ -36,6 +39,25 @@ const StageComponent = props => {
     } = props;
 
     const stageDimensions = getStageDimensions(stageSize, customStageSize, isFullScreen);
+    const gridWidth = graphicsSize ? graphicsSize.width : customStageSize.width;
+    const gridHeight = graphicsSize ? graphicsSize.height : customStageSize.height;
+    const grid = displaySettings && displaySettings.grid ? getCoordinateGrid(
+        gridWidth,
+        gridHeight,
+        Boolean(graphicsSize)
+    ) : null;
+    const gridBounds = graphicsSize ? getSurfaceFit(graphicsSize, customStageSize) : {
+        x: 0,
+        y: 0,
+        width: customStageSize.width,
+        height: customStageSize.height
+    };
+    const gridBoundsStyle = {
+        left: `${gridBounds.x / customStageSize.width * 100}%`,
+        top: `${gridBounds.y / customStageSize.height * 100}%`,
+        width: `${gridBounds.width / customStageSize.width * 100}%`,
+        height: `${gridBounds.height / customStageSize.height * 100}%`
+    };
     const minWidth = getMinWidth(stageSize);
     const transformStyle = stageDimensions.width < minWidth && !isFullScreen ? {
         transform: `translateX(${(minWidth - stageDimensions.width) / (isRtl ? -2 : 2)}px)`
@@ -68,10 +90,33 @@ const StageComponent = props => {
                         domElement={canvas}
                         style={{
                             height: stageDimensions.height,
-                            width: stageDimensions.width
+                            width: stageDimensions.width,
+                            imageRendering: getStageImageRendering(displaySettings && displaySettings.rendering)
                         }}
                         {...boxProps}
                     />
+                    {grid ? (
+                        <div className={styles.coordinateGrid} aria-hidden="true" style={gridBoundsStyle}>
+                            {grid.vertical.map(line => (
+                                <span
+                                    className={line.axis ? styles.gridAxis : styles.gridLine}
+                                    key={`v-${line.position}`}
+                                    style={{left: `${line.position / gridWidth * 100}%`}}
+                                />
+                            ))}
+                            {grid.horizontal.map(line => (
+                                <span
+                                    className={line.axis ? styles.gridAxis : styles.gridLine}
+                                    key={`h-${line.position}`}
+                                    style={{top: `${line.position / gridHeight * 100}%`}}
+                                />
+                            ))}
+                            <span
+                                className={styles.gridOrigin}
+                                style={graphicsSize ? {left: 0, top: 0} : undefined}
+                            />
+                        </div>
+                    ) : null}
                     <Box className={styles.customOverlays}>
                         <DOMElementRenderer domElement={props.overlay} />
                     </Box>
@@ -151,10 +196,12 @@ const StageComponent = props => {
 };
 StageComponent.propTypes = {
     canvas: PropTypes.instanceOf(Element).isRequired,
+    displaySettings: PropTypes.shape({rendering: PropTypes.string, grid: PropTypes.bool}),
     customStageSize: PropTypes.shape({
         width: PropTypes.number,
         height: PropTypes.number
     }),
+    graphicsSize: PropTypes.shape({width: PropTypes.number, height: PropTypes.number}),
     overlay: PropTypes.instanceOf(Element).isRequired,
     colorInfo: Loupe.propTypes.colorInfo,
     dragRef: PropTypes.func,

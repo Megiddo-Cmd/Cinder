@@ -38,6 +38,44 @@
     padding-bottom: $space;
 }
 
+.display-settings {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0 0.35rem;
+    color: $text-primary;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 0.68rem;
+    white-space: nowrap;
+}
+
+.stage-resolution {
+    padding: 0.28rem 0.4rem;
+    border-radius: $form-radius;
+    background: $ui-white;
+    font-variant-numeric: tabular-nums;
+}
+
+.setting-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.15rem;
+    min-height: 2rem;
+    padding: 0 0.18rem;
+    cursor: pointer;
+}
+
+.setting-label input {
+    margin: 0;
+    accent-color: $looks-secondary;
+}
+
+.setting-label:focus-within {
+    outline: 2px solid $looks-secondary;
+    outline-offset: 1px;
+    border-radius: $form-radius;
+}
+
 .stage-size-row {
     display: flex;
 }

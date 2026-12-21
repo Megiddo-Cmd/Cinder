@@ -7,7 +7,8 @@
     <meta name="theme-color" content="#ff7a1a">
     <meta name="description" content="<%= htmlWebpackPlugin.options.APP_NAME %> is a browser-based block-to-C compiler powered by an embedded WebAssembly toolchain." />
     <title><%= htmlWebpackPlugin.options.title %></title>
-    <link rel="icon" type="image/svg+xml" href="<%= htmlWebpackPlugin.options.root %>favicon.svg">
+    <link rel="icon" type="image/svg+xml" href="<%= htmlWebpackPlugin.options.root %>favicon.svg?v=cinder2">
+    <link rel="alternate icon" href="<%= htmlWebpackPlugin.options.root %>favicon.ico?v=cinder2">
     <link rel="apple-touch-icon" href="<%= htmlWebpackPlugin.options.root %>images/apple-touch-icon.png">
     <% if (htmlWebpackPlugin.options.root === "/" || htmlWebpackPlugin.options.root === "") { %>
       <link rel="manifest" href="<%= htmlWebpackPlugin.options.root %>manifest.webmanifest">
@@ -90,7 +91,7 @@
     <div class="splash-screen spash-waiting-for-js" hidden>
       <div class="splash-spinner"></div>
 
-      <div class="splash-error-title" hidden>Something went wrong. <a href="https://scratch.mit.edu/users/GarboMuffin/#comments" target="_blank" rel="noreferrer">Please report</a> with the information below.</div>
+      <div class="splash-error-title" hidden>Something went wrong. <a href="https://github.com/Megiddo-Cmd/Cinder/issues" target="_blank" rel="noreferrer">Please report</a> with the information below.</div>
       <div class="splash-errors" hidden></div>
       <button class="splash-reset" hidden>Click here to reset caches (can fix some errors)</button>
     </div>

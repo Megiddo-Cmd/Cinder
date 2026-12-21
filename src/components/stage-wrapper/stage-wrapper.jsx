@@ -1,5 +1,5 @@
 import PropTypes from 'prop-types';
-import React from 'react';
+import React, {useCallback, useState} from 'react';
 import classNames from 'classnames';
 import {FormattedMessage} from 'react-intl';
 import VM from 'scratch-vm';
@@ -11,6 +11,7 @@ import Stage from '../../containers/stage.jsx';
 import Loader from '../loader/loader.jsx';
 import CinderConsole from '../cinder-console/cinder-console.jsx';
 import {useCinderGraphicsFrame} from '../../lib/use-cinder-graphics';
+import {DEFAULT_STAGE_DISPLAY} from '../../lib/cinder-stage-management';
 import emberMascot from '../../lib/default-project/cinder-ember.svg';
 
 import styles from './stage-wrapper.css';
@@ -27,6 +28,12 @@ const StageWrapperComponent = function (props) {
         vm
     } = props;
     const hasGraphicsFrame = useCinderGraphicsFrame(vm);
+    const [displaySettings, setDisplaySettings] = useState(DEFAULT_STAGE_DISPLAY);
+    const [graphicsSize, setGraphicsSize] = useState(null);
+    const onGraphicsSizeChange = useCallback(size => {
+        setGraphicsSize(previous => (previous && size && previous.width === size.width &&
+            previous.height === size.height ? previous : size));
+    }, []);
 
     return (
         <Box
@@ -43,8 +50,12 @@ const StageWrapperComponent = function (props) {
         >
             <Box className={styles.stageMenuWrapper}>
                 <StageHeader
+                    displaySettings={displaySettings}
+                    graphicsSize={hasGraphicsFrame ? graphicsSize : null}
+                    graphicsEnabled={graphicsEnabled}
                     stageSize={stageSize}
                     vm={vm}
+                    onDisplaySettingsChange={setDisplaySettings}
                 />
             </Box>
             <Box className={styles.stageCanvasWrapper}>
@@ -52,8 +63,11 @@ const StageWrapperComponent = function (props) {
                     <React.Fragment>
                         {isRendererSupported ? (
                             <Stage
+                                displaySettings={displaySettings}
+                                graphicsSize={hasGraphicsFrame ? graphicsSize : null}
                                 stageSize={stageSize}
                                 vm={vm}
+                                onGraphicsSizeChange={onGraphicsSizeChange}
                             />
                         ) : null}
                         {!hasGraphicsFrame && !isRendererSupported ? (

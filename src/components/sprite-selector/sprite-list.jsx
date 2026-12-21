@@ -16,8 +16,10 @@ const ThrottledSpriteSelectorItem = ThrottledPropertyHOC('asset', 500)(SpriteSel
 
 const SpriteList = function (props) {
     const {
+        allowReorder,
         containerRef,
         editingTarget,
+        emptyMessage,
         draggingIndex,
         draggingType,
         hoveredTarget,
@@ -33,7 +35,7 @@ const SpriteList = function (props) {
         items
     } = props;
 
-    const isSpriteDrag = draggingType === DragConstants.SPRITE;
+    const isSpriteDrag = allowReorder && draggingType === DragConstants.SPRITE;
 
     return (
         <Box
@@ -45,6 +47,7 @@ const SpriteList = function (props) {
             <Box
                 className={styles.itemsWrapper}
             >
+                {items.length === 0 ? <p className={styles.emptyState}>{emptyMessage}</p> : null}
                 {items.map((sprite, index) => {
 
                     // If the sprite has just received a block drop, used for green highlight
@@ -73,7 +76,7 @@ const SpriteList = function (props) {
                             className={classNames(styles.spriteWrapper, {
                                 [styles.placeholder]: isSpriteDrag && index === draggingIndex})}
                             index={isSpriteDrag ? ordering.indexOf(index) : index}
-                            key={sprite.name}
+                            key={sprite.id}
                             onAddSortable={onAddSortable}
                             onRemoveSortable={onRemoveSortable}
                         >
@@ -85,6 +88,7 @@ const SpriteList = function (props) {
                                 })}
                                 dragPayload={sprite.id}
                                 dragType={DragConstants.SPRITE}
+                                reorderDisabled={!allowReorder}
                                 id={sprite.id}
                                 index={index}
                                 key={sprite.id}
@@ -104,10 +108,12 @@ const SpriteList = function (props) {
 };
 
 SpriteList.propTypes = {
+    allowReorder: PropTypes.bool,
     containerRef: PropTypes.func,
     draggingIndex: PropTypes.number,
     draggingType: PropTypes.oneOf(Object.keys(DragConstants)),
     editingTarget: PropTypes.string,
+    emptyMessage: PropTypes.string,
     hoveredTarget: PropTypes.shape({
         hoveredSprite: PropTypes.string,
         receivedBlocks: PropTypes.bool,
@@ -134,5 +140,7 @@ SpriteList.propTypes = {
     raised: PropTypes.bool,
     selectedId: PropTypes.string
 };
+
+SpriteList.defaultProps = {allowReorder: true};
 
 export default SortableHOC(SpriteList);

@@ -23,9 +23,17 @@ npm run webpack
 
 ## License
 
-Cinder modifications are licensed under the GNU General Public License v3.0. See LICENSE or https://www.gnu.org/licenses/ for details. The included virtual machine has its own license in `vm/LICENSE`; third-party dependencies retain their respective licenses.
+Cinder is an independent project that uses and modifies resources from [TurboWarp](https://github.com/TurboWarp), including its Scratch GUI fork, block editor, paint editor, runtime, renderer, audio engine, translations, storage, SVG renderer, and adapted Scratch Addons. Removing TurboWarp branding from the interface does not remove the original copyrights or license obligations.
 
-The following license notice for the original Scratch GUI is retained as required. It does not replace the license for Cinder.
+Cinder modifications are licensed under the GNU General Public License, version 3 (`GPL-3.0-only`). See [LICENSE](LICENSE) for the complete text. Third-party components retain their respective licenses; they are **not all GPL-licensed**. In particular, the vendored virtual machine is subject to the Mozilla Public License, version 2.0, in [vm/LICENSE](vm/LICENSE).
+
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) identifies the actual locked versions and Git commits, upstream repositories, license identifiers, preserved copyright notices, and unresolved asset or firmware terms. The browser distribution provides an accessible [license page](static/licenses.html) with local copies in [static/licenses/](static/licenses/).
+
+The Cinder source repository is **https://github.com/Megiddo-Cmd/Cinder**. A distributor must make the Corresponding Source for the exact distributed GPL-covered version available as required by the GPL and make MPL-covered Source Code Form, including modifications, available as required by the MPL. Keep the license and copyright notices with source and binary distributions. A moving repository URL alone is not a substitute for those obligations.
+
+Cinder is not affiliated with, endorsed by, or sponsored by TurboWarp, Scratch, the Scratch Foundation, or MIT. Their names are used here to identify the origins of resources. See [TRADEMARK](TRADEMARK).
+
+The following original Scratch GUI notice is retained as required. It does not replace Cinder's license or the component-specific licenses.
 
 ```
 Copyright (c) 2016, Massachusetts Institute of Technology
@@ -42,7 +50,7 @@ Redistribution and use in source and binary forms, with or without modification,
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-The Scratch GUI notice above applies to its original files. The Cinder default sprite is `src/lib/default-project/cinder-ember.svg`; third-party code and assets retain their own licenses.
+The Cinder default sprite is `src/lib/default-project/cinder-ember.svg`. Cinder-branded icons in `static/favicon.svg`, `static/favicon.ico`, and `static/images/` are tracked separately from upstream Scratch/TurboWarp artwork. Retained upstream artwork, fonts, sounds, and library assets keep their own terms, as described in the third-party notices.
 
 <!--
 

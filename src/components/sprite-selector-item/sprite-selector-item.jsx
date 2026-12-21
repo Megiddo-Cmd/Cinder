@@ -17,7 +17,17 @@ const SpriteSelectorItem = props => (
             className: classNames(props.className, styles.spriteSelectorItem, {
                 [styles.isSelected]: props.selected
             }),
+            role: 'button',
+            tabIndex: 0,
+            'aria-label': typeof props.name === 'string' ? props.name : undefined,
+            'aria-pressed': props.selected,
             onClick: props.onClick,
+            onKeyDown: event => {
+                if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
+                    event.preventDefault();
+                    props.onClick(event);
+                }
+            },
             onMouseEnter: props.onMouseEnter,
             onMouseLeave: props.onMouseLeave,
             onMouseDown: props.onMouseDown,
@@ -34,6 +44,7 @@ const SpriteSelectorItem = props => (
             <div className={styles.spriteImageOuter}>
                 <div className={styles.spriteImageInner}>
                     <img
+                        alt=""
                         className={styles.spriteImage}
                         draggable={false}
                         loading="lazy"

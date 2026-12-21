@@ -24,6 +24,9 @@ import styles from './stage-header.css';
 import FullscreenAPI from '../../lib/tw-fullscreen-api';
 
 const messages = defineMessages({
+    stageResolution: {id: 'cinder.stage.resolution', defaultMessage: '{width} × {height} px'},
+    pixelRendering: {id: 'cinder.stage.pixelRendering', defaultMessage: 'Pixelated'},
+    coordinateGrid: {id: 'cinder.stage.coordinateGrid', defaultMessage: 'Coordinate grid'},
     largeStageSizeMessage: {
         defaultMessage: 'Switch to large stage',
         description: 'Button to change stage size to large',
@@ -77,6 +80,10 @@ const StageHeaderComponent = function (props) {
         onSetStageFull,
         onOpenSettings,
         isEmbedded,
+        displaySettings,
+        graphicsSize,
+        graphicsEnabled,
+        onDisplaySettingsChange,
         stageSize,
         stageSizeMode,
         vm
@@ -85,6 +92,37 @@ const StageHeaderComponent = function (props) {
     let header;
 
     const stageDimensions = getStageDimensions(stageSize, customStageSize, isFullScreen || isEmbedded);
+    const settings = displaySettings || {rendering: 'smooth', grid: false};
+    const actualWidth = graphicsEnabled && graphicsSize ? graphicsSize.width : customStageSize.width;
+    const actualHeight = graphicsEnabled && graphicsSize ? graphicsSize.height : customStageSize.height;
+    const stageTools = (
+        <div className={styles.displaySettings}>
+            <span className={styles.stageResolution} aria-live="polite">
+                {props.intl.formatMessage(messages.stageResolution, {width: actualWidth, height: actualHeight})}
+            </span>
+            <label className={styles.settingLabel}>
+                <input
+                    checked={settings.rendering === 'pixelated'}
+                    aria-label={props.intl.formatMessage(messages.pixelRendering)}
+                    type="checkbox"
+                    onChange={event => onDisplaySettingsChange({
+                        ...settings,
+                        rendering: event.target.checked ? 'pixelated' : 'smooth'
+                    })}
+                />
+                {props.intl.formatMessage(messages.pixelRendering)}
+            </label>
+            <label className={styles.settingLabel}>
+                <input
+                    checked={settings.grid}
+                    aria-label={props.intl.formatMessage(messages.coordinateGrid)}
+                    type="checkbox"
+                    onChange={event => onDisplaySettingsChange({...settings, grid: event.target.checked})}
+                />
+                {props.intl.formatMessage(messages.coordinateGrid)}
+            </label>
+        </div>
+    );
 
     if (isFullScreen || isEmbedded) {
         const settingsButton = isEmbedded && enableSettingsButton ? (
@@ -146,6 +184,7 @@ const StageHeaderComponent = function (props) {
                     style={{width: stageDimensions.width}}
                 >
                     <Controls vm={vm} />
+                    {stageTools}
                     <div
                         className={styles.fullscreenButtonsRow}
                         key="fullscreen" // addons require the HTML element to be not be re-used by in-editor buttons
@@ -202,6 +241,7 @@ const StageHeaderComponent = function (props) {
                         vm={vm}
                         isSmall={stageSizeMode === STAGE_SIZE_MODES.small}
                     />
+                    {stageTools}
                     <div
                         className={styles.stageSizeRow}
                         key="editor" // addons require the HTML element to be not be re-used by in-editor buttons
@@ -236,6 +276,10 @@ const mapStateToProps = state => ({
 });
 
 StageHeaderComponent.propTypes = {
+    displaySettings: PropTypes.shape({rendering: PropTypes.string, grid: PropTypes.bool}),
+    graphicsSize: PropTypes.shape({width: PropTypes.number, height: PropTypes.number}),
+    graphicsEnabled: PropTypes.bool,
+    onDisplaySettingsChange: PropTypes.func,
     intl: intlShape,
     customStageSize: PropTypes.shape({
         width: PropTypes.number,

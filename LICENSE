@@ -1,6 +1,11 @@
 Cinder modifications are licensed under the GNU General Public License,
-version 3. This repository also includes upstream components under their
-respective licenses; see README.md and vm/LICENSE for attribution and terms.
+version 3 (SPDX: GPL-3.0-only). This repository uses TurboWarp and Scratch
+resources, which retain their own copyrights and applicable licenses.
+See THIRD_PARTY_NOTICES.md, README.md, TRADEMARK, and vm/LICENSE for
+attribution, component-specific terms, and trademark notices. The browser
+distribution includes these notices at licenses.html and licenses/.
+
+Cinder source: https://github.com/Megiddo-Cmd/Cinder
 
                     GNU GENERAL PUBLIC LICENSE
                        Version 3, 29 June 2007
