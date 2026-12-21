@@ -1,6 +1,7 @@
 const BlockType = require('../../extension-support/block-type');
 const CinderStageCanvas = require('../cinder_canvas_helper');
 const {cinderMsg} = require('../cinder_l10n');
+const {renderWebGL2, renderWebGPU} = require('./renderers');
 
 const STAGE_WIDTH = 480;
 const STAGE_HEIGHT = 360;
@@ -25,6 +26,9 @@ class CinderGLExtension {
         this.stage = null;
         this._nextLayerOrder = 1;
         this._prepared = false;
+        this.backend = 0;
+        this._renderGeneration = 0;
+        this._backendWarning = false;
         runtime._cinderGLExtension = this;
     }
 
@@ -119,6 +123,14 @@ class CinderGLExtension {
     handleGraphics (op, args, decodeCString) {
         const [a, b, c] = args;
         const readName = ptr => decodeCString(ptr);
+        if (op === 26) {
+            if (a >= 0 && a <= 2) {
+                this.backend = a;
+                this._renderGeneration++;
+                this.render();
+            }
+            return;
+        }
         if (op === 1) {
             this.surface.ensureCanvas(STAGE_WIDTH, STAGE_HEIGHT);
             this.render();
@@ -219,6 +231,39 @@ class CinderGLExtension {
     }
 
     render () {
+        const generation = ++this._renderGeneration;
+        if (this.backend === 1) {
+            if (renderWebGL2(this.surface, this.stage, this.sprites)) {
+                this.surface.present(true);
+                return;
+            }
+            return this._fallbackToCanvas2D('WebGL2/OpenGL');
+        }
+        if (this.backend === 2) {
+            renderWebGPU(this.surface, this.stage, this.sprites).then(rendered => {
+                if (generation !== this._renderGeneration) return;
+                if (rendered) {
+                    this.surface.present(true);
+                } else {
+                    this._fallbackToCanvas2D('WebGPU (Vulkan-compatible path)');
+                }
+            });
+            return;
+        }
+        return this._renderCanvas2D();
+    }
+
+    _fallbackToCanvas2D (backendName) {
+        this.backend = 0;
+        if (!this._backendWarning && this.runtime && typeof this.runtime.writeCinderConsole === 'function') {
+            this.runtime.writeCinderConsole(`[CinderGL] ${backendName} is unavailable; using Canvas 2D fallback.\n`);
+            this._backendWarning = true;
+        }
+        this._renderGeneration++;
+        this._renderCanvas2D();
+    }
+
+    _renderCanvas2D () {
         const context = this.surface.ensureCanvas(STAGE_WIDTH, STAGE_HEIGHT);
         if (!context) return;
         context.clearRect(0, 0, STAGE_WIDTH, STAGE_HEIGHT);

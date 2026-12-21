@@ -1,6 +1,14 @@
 #ifndef CINDERGL_H
 #define CINDERGL_H
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define CINDERGL_BACKEND_CANVAS2D 0
+#define CINDERGL_BACKEND_OPENGL 1
+#define CINDERGL_BACKEND_VULKAN 2
+
 /* Cinder's Scratch-aware stage and sprite bridge.
  * Sprite names refer to current-project sprite targets. Coordinates use Scratch
  * stage units (origin at center, positive Y upward); sprite costume and backdrop
@@ -19,6 +27,9 @@
 #define CINDERGL_EFFECT_BRIGHTNESS 2
 
 void CinderGL_Init(void);
+/* Browser mapping: OPENGL uses WebGL2; VULKAN requests the WebGPU path.
+ * Browsers choose their native graphics API; this is not direct Vulkan access. */
+void CinderGL_SetBackend(int backend);
 
 /* Motion / 위치·이동 */
 void CinderGL_DrawSprite(const char *sprite, int x, int y, int size);
@@ -51,5 +62,9 @@ void CinderGL_SetBackdrop(int backdrop);
 void CinderGL_SetBackdropByName(const char *backdrop);
 void CinderGL_NextBackdrop(void);
 void CinderGL_PreviousBackdrop(void);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

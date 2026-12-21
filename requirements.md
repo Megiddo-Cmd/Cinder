@@ -12,6 +12,6 @@
 - CinderGL은 C 헤더 API를 제공하고 현재 Scratch 프로젝트의 스프라이트·모양 데이터를 복사해 독립 렌더러에서 처리한다. Scratch VM은 최종 캔버스 표시만 담당하며 VM의 스프라이트·무대 상태를 CinderGL 호출로 변경하지 않는다.
 - 확장은 사용자가 확장 탭에서 선택해 로드할 때만 활성화한다. C `#include` 블록은 생성 코드의 include 선언만 만들고 확장을 자동 로드·언로드하지 않는다.
 - 콘솔은 그래픽 확장 상태가 바뀌어도 배낭 영역의 기존 dock 위치를 유지한다. 그래픽 확장이 비활성 상태일 때 콘솔로 무대를 대체하지 않고, 무대 위에 그래픽 사용 불가 안내를 표시한다.
-- 향후 계획(현재 범위 아님): CinderGL의 OpenGL 및 Vulkan 백엔드, Cinder 프로젝트를 `.xcodeproj`로 내보내는 기능, C/C++/Objective-C/Swift 언어 모드 및 Windows WSM 연계. 플랫폼별 Xcode 실행 가능성과 WSM의 구체적 역할은 설계 단계에서 검증한다.
-
-검증: 변경 로직에 대한 지속적인 단위 테스트, 기존 테스트, 린트, Webpack 빌드 및 HTTP 응답 검사. 저장소 변경은 원본 Cinder GitHub 저장소에 반영하며, 라이브 사이트의 수동 배포는 이 작업 범위가 아니다.
+- 현재 요청 범위: CinderGL에 GPU 렌더링 경로를 추가한다. 브라우저에서는 OpenGL ES 호환 WebGL2와 WebGPU를 사용하며, WebGPU가 내부에서 Vulkan을 선택할 수 있어도 직접 Vulkan API 사용이라고 표시하지 않는다. 기존 Canvas2D 경로는 호환성 fallback으로 유지한다.
+- 현재 요청 범위: Cinder 프로젝트를 `.xcodeproj`가 들어 있는 ZIP으로 내보내고 C, C++, Objective-C, Swift 모드를 선택할 수 있게 한다. Xcode 내보내기에서 macOS 최소 배포 버전(12.0, 13.0, 14.0, 15.0, 26.0) 및 arm64, x86_64, universal(arm64 + x86_64) 빌드 아키텍처를 선택할 수 있게 한다. 결과는 macOS command-line tool target이며 코드 서명은 기본 비활성화, 개발팀·서명 identity·공증은 기본 설정하지 않는다. 외부 배포 시 서명·공증이 별도로 필요할 수 있음을 안내한다. 내보내기는 브라우저에서 생성하되 실제 빌드·실행에는 macOS와 Xcode가 필요함을 명시한다. Windows에서 내보낸 프로젝트를 Xcode로 실행할 수 있다고 약속하지 않는다.
+- 검증: 변경 로직에 대한 지속적인 단위 테스트, 기존 테스트, 린트, Webpack 빌드 및 HTTP 응답 검사. GPU 경로는 지원 가능한 브라우저 capability를 구분하고 fallback을 검증한다. 저장소 변경은 원본 Cinder GitHub 저장소에 반영하며, 라이브 사이트의 수동 배포는 이 작업 범위가 아니다.

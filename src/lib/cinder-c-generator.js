@@ -61,7 +61,8 @@ const CINDERGL_WASM_OPS = {
     CinderGL_ClearSpriteEffects: 22,
     CinderGL_SetSpriteRotationStyle: 23,
     CinderGL_NextBackdrop: 24,
-    CinderGL_PreviousBackdrop: 25
+    CinderGL_PreviousBackdrop: 25,
+    CinderGL_SetBackend: 26
 };
 
 const cinderGLCall = (name, args, pad, ctx) => {
@@ -404,6 +405,8 @@ const statementFromBlock = (blocks, block, depth = 1, ctx = {}) => {
         return ctx.wasm ? `${pad}cinder_graphics(2, 9, 0, 0, 0, 0, 0, 0);` : `${pad}CloseWindow();`;
     case 'cinder_gl_init':
         return cinderGLCall('CinderGL_Init', [], pad, ctx);
+    case 'cinder_gl_setBackend':
+        return cinderGLCall('CinderGL_SetBackend', [getFieldValue(block, 'BACKEND', '0')], pad, ctx);
     case 'cinder_gl_drawSprite':
         return cinderGLCall('CinderGL_DrawSprite', [
             cStringLiteral(getInputValue(blocks, block, 'SPRITE', 'Sprite1')),

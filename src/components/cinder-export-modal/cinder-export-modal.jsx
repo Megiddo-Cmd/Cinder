@@ -16,6 +16,13 @@ import {
     sanitizeAppName,
     toIco
 } from '../../lib/cinder-export';
+import {
+    createXcodeProjectArchive,
+    IOS_DEPLOYMENT_TARGETS,
+    XCODE_ARCHITECTURES,
+    XCODE_DEPLOYMENT_TARGETS,
+    XCODE_LANGUAGE_MODES
+} from '../../lib/cinder-xcode-export';
 import emberMascot from '../../lib/default-project/cinder-ember.svg';
 import styles from './cinder-export-modal.css';
 
@@ -162,6 +169,14 @@ const CinderExportModal = ({intl, locale, onClose, projectTitle, settingsOnly, v
     const [progress, setProgress] = useState(0);
     const [status, setStatus] = useState('');
     const [error, setError] = useState('');
+    const [xcodeLanguage, setXcodeLanguage] = useState('c');
+    const [xcodeDeploymentTarget, setXcodeDeploymentTarget] = useState('13.0');
+    const [xcodeArchitecture, setXcodeArchitecture] = useState('universal');
+    const [xcodePlatform, setXcodePlatform] = useState('macos');
+    const [iosDeploymentTarget, setIosDeploymentTarget] = useState('17.0');
+    const [xcodeProductName, setXcodeProductName] = useState(() => sanitizeAppName(config.metadata.appName || projectTitle || 'CinderApp'));
+    const [bundleIdentifier, setBundleIdentifier] = useState(() => `com.cinder.${sanitizeAppName(config.metadata.appName || projectTitle || 'app').toLowerCase()}`);
+    const [previewDevice, setPreviewDevice] = useState('iphone');
 
     useEffect(() => {
         const recommendDesktop = () => {
@@ -312,6 +327,34 @@ const CinderExportModal = ({intl, locale, onClose, projectTitle, settingsOnly, v
             generateCSourceFromVM(vm), 'text/x-csrc;charset=utf-8');
     };
 
+    const handleDownloadXcodeProject = async () => {
+        setBusy(true);
+        setError('');
+        setStatus('Preparing the Xcode project...');
+        try {
+            const appName = sanitizeAppName(config.metadata.appName || projectTitle);
+            const archive = await createXcodeProjectArchive({
+                appName,
+                productName: xcodeProductName,
+                bundleIdentifier,
+                cSource: generateCSourceFromVM(vm),
+                language: xcodeLanguage,
+                platform: xcodePlatform,
+                deploymentTarget: xcodeDeploymentTarget,
+                iosDeploymentTarget,
+                architecture: xcodeArchitecture,
+                customHeaders: vm.runtime.cinderCustomHeaders || []
+            });
+            downloadBlob(`${appName}_xcode_project.zip`, archive);
+            setStatus(`Xcode ${xcodePlatform === 'ios' ? 'iOS app' : 'macOS project'} archive downloaded. Build it on macOS with Xcode.`);
+        } catch (exportError) {
+            setError(exportError.message || String(exportError));
+            setStatus('');
+        } finally {
+            setBusy(false);
+        }
+    };
+
     const handleChooseType = type => {
         applyConfig({
             ...config,
@@ -411,6 +454,58 @@ const CinderExportModal = ({intl, locale, onClose, projectTitle, settingsOnly, v
                                 <button className={styles.secondaryButton} type="button" onClick={handleDownloadCb1}><FormattedMessage defaultMessage="Cinder project (.cb1)" description="Download a Cinder project archive" id="cinder.export.cb1Target" /></button>
                                 <button className={styles.secondaryButton} type="button" onClick={handleDownloadC}><FormattedMessage defaultMessage="C source (.c)" description="Download generated C source" id="cinder.export.cTarget" /></button>
                             </div>
+                            <h3><FormattedMessage defaultMessage="Xcode project" description="Xcode project export section" id="cinder.export.xcodeTitle" /></h3>
+                            <div className={styles.xcodeControls}>
+                                <label htmlFor="cinder-xcode-platform">{'Platform'}</label>
+                                <select id="cinder-xcode-platform" value={xcodePlatform} onChange={event => setXcodePlatform(event.target.value)}>
+                                    <option value="macos">{'macOS'}</option><option value="ios">{'iOS app'}</option>
+                                </select>
+                                <label htmlFor="cinder-xcode-product-name">{'Product name'}</label>
+                                <input id="cinder-xcode-product-name" value={xcodeProductName} maxLength="70" onChange={event => setXcodeProductName(event.target.value)} />
+                                {xcodePlatform === 'ios' ? <React.Fragment>
+                                    <label htmlFor="cinder-xcode-bundle-id">{'Bundle Identifier'}</label>
+                                    <input id="cinder-xcode-bundle-id" value={bundleIdentifier} onChange={event => setBundleIdentifier(event.target.value)} />
+                                    <label htmlFor="cinder-xcode-ios-deployment">{'Minimum iOS'}</label>
+                                    <select id="cinder-xcode-ios-deployment" value={iosDeploymentTarget} onChange={event => setIosDeploymentTarget(event.target.value)}>
+                                        {IOS_DEPLOYMENT_TARGETS.map(version => <option key={version} value={version}>{`iOS ${version}`}</option>)}
+                                    </select>
+                                </React.Fragment> : null}
+                                <label htmlFor="cinder-xcode-language"><FormattedMessage defaultMessage="Source language" description="Xcode export source language" id="cinder.export.xcodeLanguage" /></label>
+                                <select id="cinder-xcode-language" value={xcodeLanguage} onChange={event => setXcodeLanguage(event.target.value)}>
+                                    {Object.entries(XCODE_LANGUAGE_MODES).map(([value, mode]) => (
+                                        <option key={value} value={value}>{mode.label}</option>
+                                    ))}
+                                </select>
+                                <label htmlFor="cinder-xcode-deployment"><FormattedMessage defaultMessage="Minimum macOS" description="Xcode minimum macOS deployment target" id="cinder.export.xcodeDeployment" /></label>
+                                <select id="cinder-xcode-deployment" value={xcodeDeploymentTarget} onChange={event => setXcodeDeploymentTarget(event.target.value)}>
+                                    {XCODE_DEPLOYMENT_TARGETS.map(version => <option key={version} value={version}>{`macOS ${version}`}</option>)}
+                                </select>
+                                <label htmlFor="cinder-xcode-architecture"><FormattedMessage defaultMessage="Architecture" description="Xcode architecture target" id="cinder.export.xcodeArchitecture" /></label>
+                                <select id="cinder-xcode-architecture" value={xcodeArchitecture} onChange={event => setXcodeArchitecture(event.target.value)}>
+                                    {Object.entries(XCODE_ARCHITECTURES).map(([value, label]) => (
+                                        <option key={value} value={value}>{value === 'universal' ? 'Universal (arm64 + x86_64)' : label}</option>
+                                    ))}
+                                </select>
+                                <button className={styles.secondaryButton} disabled={busy} type="button" onClick={handleDownloadXcodeProject}>
+                                    <FormattedMessage defaultMessage="Xcode project (.xcodeproj ZIP)" description="Download an Xcode project archive" id="cinder.export.xcodeDownload" />
+                                </button>
+                            </div>
+                            {xcodePlatform === 'ios' ? <div className={styles.iosPreviewSection}>
+                                <label htmlFor="cinder-ios-preview-device">{'Lightweight app UI preview'}</label>
+                                <select id="cinder-ios-preview-device" value={previewDevice} onChange={event => setPreviewDevice(event.target.value)}>
+                                    <option value="iphone">{'iPhone · 9:19.5'}</option><option value="ipad">{'iPad · 3:4'}</option>
+                                </select>
+                                <div className={`${styles.iosDevice} ${previewDevice === 'ipad' ? styles.iosTablet : ''}`}>
+                                    <div className={styles.iosStatusBar}>{'9:41'} <span>{'●●● ▰'}</span></div>
+                                    <div className={styles.iosAppHeader}>{xcodeProductName || 'Cinder App'}</div>
+                                    <div className={`${styles.iosStage} ${previewDevice === 'ipad' ? styles.iosStageTablet : ''}`}>
+                                        <span>{'Stage · 480 × 360'}</span><b>{xcodeProductName || 'Cinder'}</b>
+                                    </div>
+                                    <div className={styles.iosTabBar}>{'Home / Projects / Settings'}</div>
+                                </div>
+                                <p className={styles.note}>{'CSS-only stage layout preview; this is not an iOS simulator and does not execute generated native code.'}</p>
+                            </div> : null}
+                            <p className={styles.note}><FormattedMessage defaultMessage="This exports a macOS command-line target. Code signing is disabled by default; no team, identity, or notarization is configured. For external distribution, configure signing and notarization separately. Build with Xcode on macOS. Native CinderGL graphics are not included." description="Xcode target, signing, and native renderer limitations" id="cinder.export.xcodePlatformNote" /></p>
                         </section>
                         <section className={styles.section}>
                             <h3><FormattedMessage defaultMessage="Desktop builds" description="Desktop build targets" id="cinder.export.desktopBuilds" /></h3>

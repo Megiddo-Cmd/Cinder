@@ -380,3 +380,20 @@ test('native generation keeps SDL/raylib header APIs and generic calls available
     assert.match(source, /DrawText\("native API", 10, 20, 18, RED\);/);
     assert.match(source, /DrawFPS\(10, 10\);/);
 });
+
+
+test('CinderGL backend block emits an explicit backend call', () => {
+    const blockMap = {
+        main: {id: 'main', opcode: 'c_main', inputs: {BODY: {block: 'backend'}}, fields: {}, next: null},
+        backend: {id: 'backend', opcode: 'cinder_gl_setBackend', inputs: {}, fields: {BACKEND: {value: '2'}}, next: null}
+    };
+    const vm = {
+        editingTarget: {blocks: {getScripts: () => ['main'], getBlock: id => blockMap[id] || null}},
+        extensionManager: {isExtensionLoaded: id => id === 'cindergl'}
+    };
+    const source = generateCSourceFromVM(vm);
+    assert.match(source, /#include "CinderGL\.h"/);
+    assert.match(source, /CinderGL_SetBackend\(2\);/);
+    const wasmSource = generateCSourceFromVM(vm, {wasm: true});
+    assert.match(wasmSource, /cinder_graphics\(3, 26, 2\)/);
+});

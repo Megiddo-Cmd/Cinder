@@ -4,6 +4,12 @@ Cinder is a browser-based block-to-C compiler powered by an embedded WebAssembly
 
 Projects can be saved as `.cb1` files, which preserve the project workspace and custom headers, or loaded from legacy Scratch `.sb`, `.sb2`, and `.sb3` files.
 
+## Graphics and native project export
+
+CinderGL renders from copied Scratch sprite and costume data without changing the Scratch VM's original stage or sprite state. The browser renderer supports Canvas2D fallback, OpenGL ES-style WebGL2, and a WebGPU path (which may use Vulkan internally but is not direct Vulkan).
+
+The Export panel can generate Xcode project ZIPs for C, C++, Objective-C, and Swift. macOS command-line targets support selectable minimum deployment versions and architectures. iOS app targets include a product name, Bundle Identifier, iOS deployment target, and a light CSS-only iPhone/iPad stage-layout preview. The preview is not an iOS simulator and does not execute the generated app. Build iOS/macOS projects on macOS using Xcode. Native CinderGL rendering is not yet bundled with the native exports; generated native graphics calls are placeholders.
+
 ## Setup
 
 Install Node.js and run:

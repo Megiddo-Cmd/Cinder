@@ -125,6 +125,8 @@ export const cinderCategories = [
     ]},
     {name: 'CinderGL 스프라이트', en: 'CinderGL Sprites', color: '#5b8def', blocks: [
         {id: 'cinder_gl_init', label: 'CinderGL 초기화', top: true},
+        {id: 'cinder_gl_setBackend', label: '렌더링 backend를 %1 로 설정하기',
+            args: [menu('BACKEND', [['Canvas 2D 호환', '0'], ['OpenGL (WebGL2)', '1'], ['Vulkan 호환 (WebGPU)', '2']])]},
         {id: 'cinder_gl_drawSprite', label: '스프라이트 %1 를 x %2 y %3 크기 %4 로 표시',
             args: [word('SPRITE', 'Sprite1'), value('X', '0'), value('Y', '0'), value('SIZE', '100')]},
         {id: 'cinder_gl_moveSprite', label: '스프라이트 %1 를 %2 만큼 이동하기',
@@ -230,6 +232,7 @@ const englishLabels = {
     c_fopen: 'open file %1 mode %2 as %3',
     c_fclose: 'close file %1',
     cinder_gl_init: 'initialize CinderGL',
+    cinder_gl_setBackend: 'set rendering backend to %1',
     cinder_gl_drawSprite: 'show sprite %1 at x %2 y %3 size %4',
     cinder_gl_setSpriteCostume: 'set sprite %1 costume to %2',
     cinder_gl_setSpriteVisible: 'set sprite %1 visible %2',
