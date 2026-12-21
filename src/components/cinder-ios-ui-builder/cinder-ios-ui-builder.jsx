@@ -2,10 +2,13 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import {
     DEFAULT_IOS_UI_TREE,
+    getIOSUIColorPreview,
     generateSwiftUILayout,
     generateUIKitLayout,
-    normalizeIOSUITree
+    normalizeIOSUITree,
+    parseIOSUIColorValue
 } from '../../lib/cinder-ios-ui-tree';
+import {translateFunctionName} from '../../lib/cinder-swift-syntax';
 import styles from './cinder-ios-ui-builder.css';
 
 const PALETTE = [
@@ -13,6 +16,10 @@ const PALETTE = [
     {type: 'hstack', label: 'HStack', container: true},
     {type: 'text', label: 'Text', text: 'Label'},
     {type: 'button', label: 'Button', text: 'Tap me'},
+    {type: 'textfield', label: 'Text Field', text: 'Enter text'},
+    {type: 'toggle', label: 'Toggle', text: 'Enabled'},
+    {type: 'image', label: 'SF Symbol', systemName: 'star'},
+    {type: 'divider', label: 'Divider'},
     {type: 'spacer', label: 'Spacer'},
     {type: 'stage', label: 'CinderGL Stage'}
 ];
@@ -25,6 +32,7 @@ const makeNode = paletteItem => ({
     id: makeId(),
     type: paletteItem.type,
     text: paletteItem.text || '',
+    systemName: paletteItem.systemName || 'photo',
     children: []
 });
 
@@ -73,20 +81,26 @@ const updateText = (node, nodeId, text) => {
     return {...node, children: node.children.map(child => updateText(child, nodeId, text))};
 };
 
+const updateForegroundColor = (node, nodeId, foregroundColor) => {
+    if (node.id === nodeId) return {...node, foregroundColor};
+    if (!node.children) return node;
+    return {...node, children: node.children.map(child => updateForegroundColor(child, nodeId, foregroundColor))};
+};
+
 const removeNode = (node, nodeId) => ({
     ...node,
     children: (node.children || []).filter(child => child.id !== nodeId)
         .map(child => removeNode(child, nodeId))
 });
 
-const renderPreviewNode = (node, stageHostRef, productName, previewReady, isRoot = false) => {
+const renderPreviewNode = (node, stageHostRef, productName, previewReady, isRoot = false, glassRendering = false) => {
     const children = (node.children || []).map(child =>
         renderPreviewNode(child, stageHostRef, productName, previewReady)
     );
     if (node.type === 'vstack' || node.type === 'hstack') {
         return (
             <div
-                className={`${styles.previewStack} ${node.type === 'hstack' ? styles.previewHorizontal : ''}`}
+                className={`${styles.previewStack} ${node.type === 'hstack' ? styles.previewHorizontal : ''} ${isRoot && glassRendering ? styles.glassSurface : ''}`}
                 key={node.id}
             >
                 {children}
@@ -94,11 +108,21 @@ const renderPreviewNode = (node, stageHostRef, productName, previewReady, isRoot
         );
     }
     if (node.type === 'text') {
-        return <div className={styles.previewText} key={node.id}>{node.text || 'Text'}</div>;
+        return <div className={styles.previewText} key={node.id} style={getIOSUIColorPreview(node.foregroundColor) ? {color: getIOSUIColorPreview(node.foregroundColor)} : undefined}>{node.text || 'Text'}</div>;
     }
     if (node.type === 'button') {
-        return <button className={styles.previewButton} key={node.id} type="button">{node.text || 'Button'}</button>;
+        return <button className={styles.previewButton} key={node.id} style={getIOSUIColorPreview(node.foregroundColor) ? {color: getIOSUIColorPreview(node.foregroundColor)} : undefined} type="button">{node.text || 'Button'}</button>;
     }
+    if (node.type === 'textfield') {
+        return <input aria-label={node.text || 'Text field'} className={styles.previewButton} key={node.id} placeholder={node.text} />;
+    }
+    if (node.type === 'toggle') {
+        return <label key={node.id}><input type="checkbox" /> {node.text}</label>;
+    }
+    if (node.type === 'image') {
+        return <span aria-label={`SF Symbol ${node.systemName}`} key={node.id}>{'◇ '}{node.systemName}</span>;
+    }
+    if (node.type === 'divider') return <hr key={node.id} />;
     if (node.type === 'spacer') {
         return <div aria-hidden="true" className={styles.previewSpacer} key={node.id} />;
     }
@@ -113,7 +137,10 @@ const renderPreviewNode = (node, stageHostRef, productName, previewReady, isRoot
     return isRoot ? <div key={node.id}>{productName}</div> : null;
 };
 
-const CinderIOSUIBuilder = ({device, framework, onChange, previewReady, productName, stageCanvasHostRef, tree}) => {
+const CinderIOSUIBuilder = ({device, framework, locale, onChange, previewReady, productName, stageCanvasHostRef, tree}) => {
+    const [functionName, setFunctionName] = React.useState('found_item');
+    const [glassRendering, setGlassRendering] = React.useState(false);
+    const [foregroundDrafts, setForegroundDrafts] = React.useState({});
     const safeTree = normalizeIOSUITree(tree || DEFAULT_IOS_UI_TREE);
     const hasStage = containsType(safeTree, 'stage');
     const generatedSource = framework === 'uikit' ?
@@ -168,7 +195,7 @@ const CinderIOSUIBuilder = ({device, framework, onChange, previewReady, productN
                     }}
                 >
                     <span className={styles.nodeType}>{labelFor(node.type)}</span>
-                    {node.type === 'text' || node.type === 'button' ? (
+                    {['text', 'button', 'textfield', 'toggle'].includes(node.type) ? (
                         <input
                             aria-label={`${labelFor(node.type)} text`}
                             maxLength="120"
@@ -189,6 +216,30 @@ const CinderIOSUIBuilder = ({device, framework, onChange, previewReady, productN
                         </button>
                     ) : <span className={styles.rootHint}>{'drop to stack'}</span>}
                 </div>
+                {['text', 'button'].includes(node.type) ? (() => {
+                    const draft = Object.prototype.hasOwnProperty.call(foregroundDrafts, node.id) ? foregroundDrafts[node.id] : (node.foregroundColor || '');
+                    const parsedColor = draft ? parseIOSUIColorValue(draft) : {valid: true};
+                    return (
+                        <div className={styles.nodeProperties}>
+                            <label htmlFor={`cinder-foreground-${node.id}`}>{locale && locale.toLowerCase().startsWith('ko') ? '텍스트 색상 값' : 'Text color value'}</label>
+                            <input
+                                aria-label={`${labelFor(node.type)} text color value`}
+                                id={`cinder-foreground-${node.id}`}
+                                onChange={event => {
+                                    const value = event.target.value;
+                                    setForegroundDrafts(current => ({...current, [node.id]: value}));
+                                    if (!value.trim() || parseIOSUIColorValue(value).valid) {
+                                        onChange(normalizeIOSUITree(updateForegroundColor(safeTree, node.id, value.trim())));
+                                    }
+                                }}
+                                onDragStart={event => event.stopPropagation()}
+                                placeholder="Color.red"
+                                value={draft}
+                            />
+                            {!parsedColor.valid ? <small role="status">{parsedColor.error}</small> : null}
+                        </div>
+                    );
+                })() : null}
                 {canNest ? (
                     <div className={styles.nodeChildren}>
                         {(node.children || []).map(child => renderNode(child))}
@@ -205,9 +256,14 @@ const CinderIOSUIBuilder = ({device, framework, onChange, previewReady, productN
             <div className={styles.builderHeading}>
                 <div>
                     <h4>{'iOS UI Builder'}</h4>
-                    <p>{'Drag elements into stacks. Only VStack and HStack accept children; export generates framework code from this tree.'}</p>
+                    <p>{locale && locale.toLowerCase().startsWith('ko') ? '스택에 UI 요소를 배치하세요. 함수 식별자는 유지하면서 표시 이름을 사용 언어로 바꿉니다.' : 'Compose UI elements in stacks. Function identifiers stay unchanged while their display labels follow the selected language.'}</p>
                 </div>
                 <span className={styles.frameworkTag}>{framework === 'uikit' ? 'UIKit' : 'SwiftUI'}</span>
+            </div>
+            <div className={styles.functionLabelTool}>
+                <label htmlFor="cinder-function-name">{locale && locale.toLowerCase().startsWith('ko') ? '함수 이름 미리보기' : 'Function label preview'}</label>
+                <input id="cinder-function-name" value={functionName} onChange={event => setFunctionName(event.target.value)} />
+                <strong>{translateFunctionName(functionName, locale || 'en')}</strong>
             </div>
             <div className={styles.builderGrid}>
                 <section className={styles.editorColumn}>
@@ -242,10 +298,15 @@ const CinderIOSUIBuilder = ({device, framework, onChange, previewReady, productN
                 </section>
                 <section className={styles.previewColumn}>
                     <h5>{'Live layout preview'}</h5>
-                    <div className={`${styles.devicePreview} ${device === 'ipad' ? styles.deviceTablet : ''}`}>
+                    <label className={styles.glassPreviewOption} htmlFor="cinder-ios-glass-preview">
+                        <input checked={glassRendering} id="cinder-ios-glass-preview" onChange={event => setGlassRendering(event.target.checked)} type="checkbox" />
+                        <span>{locale && locale.toLowerCase().startsWith('ko') ? '유리 렌더링' : 'Glass rendering'}</span>
+                        <small>{locale && locale.toLowerCase().startsWith('ko') ? 'ReactBits Glass Surface 스타일 · 미리보기 전용' : 'ReactBits Glass Surface style · preview only'}</small>
+                    </label>
+                    <div className={`${styles.devicePreview} ${device === 'ipad' ? styles.deviceTablet : ''} ${glassRendering ? styles.devicePreviewGlass : ''}`}>
                         <div className={styles.deviceStatus}>{'9:41'} <span>{'●●● ▰'}</span></div>
                         <div className={styles.deviceContent}>
-                            {renderPreviewNode(safeTree, stageCanvasHostRef, productName, previewReady, true)}
+                            {renderPreviewNode(safeTree, stageCanvasHostRef, productName, previewReady, true, glassRendering)}
                         </div>
                     </div>
                     <label className={styles.sourceLabel} htmlFor="cinder-ios-generated-source">
@@ -271,6 +332,7 @@ const CinderIOSUIBuilder = ({device, framework, onChange, previewReady, productN
 CinderIOSUIBuilder.propTypes = {
     device: PropTypes.oneOf(['iphone', 'ipad']),
     framework: PropTypes.oneOf(['swiftui', 'uikit']).isRequired,
+    locale: PropTypes.string,
     onChange: PropTypes.func.isRequired,
     previewReady: PropTypes.bool,
     productName: PropTypes.string,

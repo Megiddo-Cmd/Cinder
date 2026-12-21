@@ -8,6 +8,7 @@ import {
     buildXcodeProjectFiles,
     createXcodeProjectArchive,
     IOS_DEPLOYMENT_TARGETS,
+    IOS_SWIFT_IMPORTS,
     IOS_UI_FRAMEWORKS,
     XCODE_ARCHITECTURES,
     XCODE_DEPLOYMENT_TARGETS,
@@ -18,9 +19,11 @@ import {
     CINDER_IOS_UI_MAX_NODES,
     CINDER_IOS_UI_MAX_TEXT_LENGTH,
     DEFAULT_IOS_UI_TREE,
+    getIOSUIColorPreview,
     generateSwiftUILayout,
     generateUIKitLayout,
     normalizeIOSUITree,
+    parseIOSUIColorValue,
     validateIOSUITree
 } from '../../src/lib/cinder-ios-ui-tree.js';
 
@@ -68,6 +71,20 @@ test('iOS export selects a complete SwiftUI or UIKit shell and adds source/frame
         assert.match(files['README_XCODE.md'], new RegExp(framework === 'uikit' ? 'UIKit' : 'SwiftUI'));
     }
     assert.throws(() => buildXcodeProjectFiles({platform: 'ios', iosUIFramework: 'appkit'}), /Unsupported iOS UI framework/);
+});
+
+test('iOS Swift imports are selectable from an explicit allowlist and deduplicated', () => {
+    assert.deepEqual(IOS_SWIFT_IMPORTS, ['Foundation', 'Combine', 'CoreLocation', 'MapKit', 'AVFoundation']);
+    const files = buildXcodeProjectFiles({
+        appName: 'Imports', cSource: source, platform: 'ios',
+        extraSwiftImports: ['Foundation', 'MapKit', 'MapKit', 'AVFoundation', 'UIKit.framework', 'import os']
+    });
+    const swift = files['CinderSwiftUIApp.swift'];
+    assert.match(swift, /^import Foundation$/m);
+    assert.match(swift, /^import MapKit$/m);
+    assert.match(swift, /^import AVFoundation$/m);
+    assert.equal((swift.match(/^import MapKit$/gm) || []).length, 1);
+    assert.doesNotMatch(swift, /UIKit\.framework|import os/);
 });
 
 test('iOS UI-tree normalization strips invalid leaf children and repairs malformed nodes safely', () => {
@@ -164,6 +181,49 @@ test('iOS UI-tree text is emitted only as escaped Swift string literals', () => 
     const uiKit = generateUIKitLayout(uiTree);
     assert.ok(uiKit.includes('text = "Quote: \\\"'));
     assert.doesNotMatch(uiKit, /fatalError\(\);/);
+});
+
+test('expanded iOS controls normalize and generate matching SwiftUI and UIKit source', () => {
+    const tree = normalizeIOSUITree({id: 'root', type: 'vstack', children: [
+        {id: 'input', type: 'textfield', text: 'Name'},
+        {id: 'toggle', type: 'toggle', text: 'Enabled'},
+        {id: 'image', type: 'image', systemName: 'star.fill'},
+        {id: 'divider', type: 'divider'}
+    ]});
+    assert.equal(validateIOSUITree(tree).valid, true);
+    const swiftUI = generateSwiftUILayout(tree);
+    const uiKit = generateUIKitLayout(tree);
+    assert.match(swiftUI, /TextField\("Name"/);
+    assert.match(swiftUI, /Toggle\("Enabled"/);
+    assert.match(swiftUI, /Image\(systemName: "star.fill"\)/);
+    assert.match(swiftUI, /Divider\(\)/);
+    assert.match(uiKit, /UITextField\(\)/);
+    assert.match(uiKit, /UISwitch\(\)/);
+    assert.match(uiKit, /UIImage\(systemName: "star.fill"\)/);
+    assert.match(uiKit, /\.backgroundColor = \.separator/);
+    assert.equal(validateIOSUITree({id: 'root', type: 'vstack', children: [{id: 'bad-image', type: 'image', systemName: 'star(); import Foundation'}]}).valid, false);
+});
+
+test('iOS foreground color paths are allowlisted, previewable, and mapped into SwiftUI/UIKit safely', () => {
+    const uiTree = {id: 'root', type: 'vstack', children: [
+        {id: 'label', type: 'text', text: 'Safe', foregroundColor: 'Color.red'},
+        {id: 'button', type: 'button', text: 'Run', foregroundColor: 'UIColor.systemBlue'}
+    ]};
+    assert.equal(validateIOSUITree(uiTree).valid, true);
+    assert.equal(parseIOSUIColorValue('Color.red').uiKit, 'UIColor.systemRed');
+    assert.equal(getIOSUIColorPreview('Color.red'), '#ff453a');
+    assert.match(generateSwiftUILayout(uiTree), /foregroundStyle\(Color\.red\)/);
+    assert.match(generateSwiftUILayout(uiTree), /\.tint\(Color\(uiColor: UIColor\.systemBlue\)\)/);
+    assert.match(generateUIKitLayout(uiTree), /\.textColor = UIColor\.systemRed/);
+    assert.match(generateUIKitLayout(uiTree), /\.setTitleColor\(UIColor\.systemBlue, for: \.normal\)/);
+
+    const unsafeTree = {id: 'root', type: 'vstack', children: [
+        {id: 'unsafe', type: 'text', text: 'No injection', foregroundColor: 'Color.red.opacity(0.5); fatalError()'}
+    ]};
+    assert.equal(validateIOSUITree(unsafeTree).valid, false);
+    assert.equal(normalizeIOSUITree(unsafeTree).children[0].foregroundColor, undefined);
+    assert.doesNotMatch(generateSwiftUILayout(unsafeTree), /opacity|fatalError/);
+    assert.equal(parseIOSUIColorValue('Color.unknown').valid, false);
 });
 
 test('Xcode export packages custom headers by safe basename and rejects duplicate names', () => {

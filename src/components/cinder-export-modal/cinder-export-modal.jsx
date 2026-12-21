@@ -19,6 +19,7 @@ import {
 import {
     createXcodeProjectArchive,
     IOS_DEPLOYMENT_TARGETS,
+    IOS_SWIFT_IMPORTS,
     XCODE_ARCHITECTURES,
     XCODE_DEPLOYMENT_TARGETS,
     XCODE_LANGUAGE_MODES
@@ -190,6 +191,7 @@ const CinderExportModal = ({intl, locale, onClose, projectTitle, settingsOnly, v
     const [xcodePlatform, setXcodePlatform] = useState('macos');
     const [iosDeploymentTarget, setIosDeploymentTarget] = useState('17.0');
     const [iosUIFramework, setIosUIFramework] = useState('swiftui');
+    const [extraSwiftImports, setExtraSwiftImports] = useState(['Foundation']);
     const [iosUITree, setIosUITree] = useState(() => normalizeIOSUITree(
         (vm.runtime.cinderXcodePreferences && vm.runtime.cinderXcodePreferences.uiTree) || DEFAULT_IOS_UI_TREE
     ));
@@ -410,6 +412,7 @@ const CinderExportModal = ({intl, locale, onClose, projectTitle, settingsOnly, v
                 deploymentTarget: xcodeDeploymentTarget,
                 iosDeploymentTarget,
                 iosUIFramework,
+                extraSwiftImports,
                 uiTree: iosUITree,
                 architecture: xcodeArchitecture,
                 customHeaders: vm.runtime.cinderCustomHeaders || []
@@ -542,6 +545,13 @@ const CinderExportModal = ({intl, locale, onClose, projectTitle, settingsOnly, v
                                     <select id="cinder-xcode-ios-ui-framework" value={iosUIFramework} onChange={event => setIosUIFramework(event.target.value)}>
                                         <option value="swiftui">{'SwiftUI'}</option><option value="uikit">{'UIKit'}</option>
                                     </select>
+                                    <span>{'Swift modules'}</span>
+                                    {IOS_SWIFT_IMPORTS.map(module => (
+                                        <label className={styles['checkbox-label']} key={module}>
+                                            <input checked={extraSwiftImports.includes(module)} type="checkbox" onChange={event => setExtraSwiftImports(current => event.target.checked ? [...new Set([...current, module])] : current.filter(value => value !== module))} />
+                                            {module}
+                                        </label>
+                                    ))}
                                 </React.Fragment> : null}
                                 <label htmlFor="cinder-xcode-language"><FormattedMessage defaultMessage="Source language" description="Xcode export source language" id="cinder.export.xcodeLanguage" /></label>
                                 <select id="cinder-xcode-language" value={xcodeLanguage} onChange={event => updateXcodeLanguage(event.target.value)}>
@@ -571,6 +581,7 @@ const CinderExportModal = ({intl, locale, onClose, projectTitle, settingsOnly, v
                                 <CinderIOSUIBuilder
                                     device={previewDevice}
                                     framework={iosUIFramework}
+                                    locale={locale}
                                     onChange={updateIOSUITree}
                                     previewReady={previewCinderGLReady}
                                     productName={xcodeProductName || 'Cinder App'}

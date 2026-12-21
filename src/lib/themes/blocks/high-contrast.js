@@ -6,110 +6,37 @@ import videoSensingIcon from './high-contrast-media/extensions/videoSensingIcon.
 import {hex2hsv, hsv2hex} from '../../tw-color-utils';
 
 const blockColors = {
-    motion: {
-        primary: '#80B5FF',
-        secondary: '#B3D2FF',
-        tertiary: '#3373CC',
-        quaternary: '#CCE1FF'
-    },
-    looks: {
-        primary: '#CCB3FF',
-        secondary: '#DDCCFF',
-        tertiary: '#774DCB',
-        quaternary: '#EEE5FF'
-    },
-    sounds: {
-        primary: '#E19DE1',
-        secondary: '#FFB3FF',
-        tertiary: '#BD42BD',
-        quaternary: '#FFCCFF'
-
-    },
-    control: {
-        primary: '#FFBE4C',
-        secondary: '#FFDA99',
-        tertiary: '#CF8B17',
-        quaternary: '#FFE3B3'
-    },
-    event: {
-        primary: '#FFD966',
-        secondary: '#FFECB3',
-        tertiary: '#CC9900',
-        quaternary: '#FFF2CC'
-    },
-    sensing: {
-        primary: '#85C4E0',
-        secondary: '#AED8EA',
-        tertiary: '#2E8EB8',
-        quaternary: '#C2E2F0'
-    },
-    pen: {
-        primary: '#13ECAF',
-        secondary: '#75F0CD',
-        tertiary: '#0B8E69',
-        quaternary: '#A3F5DE'
-    },
-    operators: {
-        primary: '#7ECE7E',
-        secondary: '#B5E3B5',
-        tertiary: '#389438',
-        quaternary: '#DAF1DA'
-    },
-    data: {
-        primary: '#FFA54C',
-        secondary: '#FFCC99',
-        tertiary: '#DB6E00',
-        quaternary: '#FFE5CC'
-    },
-    // This is not a new category, but rather for differentiation
-    // between lists and scalar variables.
-    data_lists: {
-        primary: '#FF9966',
-        secondary: '#FFCAB0', // I don't think this is used, b/c we don't have any droppable fields in list blocks
-        tertiary: '#E64D00',
-        quaternary: '#FFDDCC'
-    },
-    more: {
-        primary: '#FFB347',
-        secondary: '#FFE0B3',
-        tertiary: '#CC6B00',
-        quaternary: '#FFF2DF'
-    },
-    addons: {
-        primary: '#34e4d0',
-        secondary: '#71e2d5',
-        tertiary: '#29b2a2',
-        quaternary: '#9ee2db'
-    },
+    motion: {primary: '#7DB7FF', secondary: '#B5D8FF', tertiary: '#1B5DBD', quaternary: '#E1EEFF'},
+    looks: {primary: '#AE8AFF', secondary: '#D2BFFF', tertiary: '#6840B3', quaternary: '#EEE8FF'},
+    sounds: {primary: '#EFA0EA', secondary: '#F7CAF4', tertiary: '#A528A5', quaternary: '#FFE8FC'},
+    control: {primary: '#FFC05C', secondary: '#FFDEA1', tertiary: '#A86400', quaternary: '#FFF0CF'},
+    event: {primary: '#FFE066', secondary: '#FFF0A6', tertiary: '#806000', quaternary: '#FFF8D6'},
+    sensing: {primary: '#86D0F2', secondary: '#B8E7F7', tertiary: '#1D6787', quaternary: '#DCF4FB'},
+    pen: {primary: '#5DECC0', secondary: '#AAFAE3', tertiary: '#0A795A', quaternary: '#D8FFF1'},
+    operators: {primary: '#92E58A', secondary: '#CCF5C6', tertiary: '#2B7927', quaternary: '#E8FFE3'},
+    data: {primary: '#FFB76D', secondary: '#FFDDB4', tertiary: '#A85100', quaternary: '#FFF0DC'},
+    // This is not a new category, but rather for differentiation between lists and scalar variables.
+    data_lists: {primary: '#FF987A', secondary: '#FFD0C1', tertiary: '#A33C1D', quaternary: '#FFEBE4'},
+    more: {primary: '#FFB347', secondary: '#FFE0B3', tertiary: '#995500', quaternary: '#FFF2DF'},
+    addons: {primary: '#66E8DC', secondary: '#B1F4ED', tertiary: '#08766D', quaternary: '#DDFBF7'},
     text: '#000000',
-    textFieldText: '#000000', // Text inside of inputs e.g. 90 in [point in direction (90)]
-    toolboxText: '#000000', // Toolbox text, color picker text (used to be #575E75)
+    textFieldText: '#000000',
+    toolboxText: '#000000',
     blackText: '#000000',
-    // The color that the category menu label (e.g. 'motion', 'looks', etc.) changes to on hover
-    toolboxHover: '#3373CC',
+    toolboxHover: '#1B5DBD',
     insertionMarker: '#000000',
-    insertionMarkerOpacity: 0.2,
-    fieldShadow: 'rgba(255, 255, 255, 0.3)',
-    dragShadowOpacity: 0.6,
-    menuHover: 'rgba(255, 255, 255, 0.3)'
+    insertionMarkerOpacity: 0.3,
+    fieldShadow: 'rgba(255, 255, 255, 0.5)',
+    dragShadowOpacity: 0.72,
+    menuHover: 'rgba(0, 0, 0, 0.18)'
 };
 
 const extensions = {
-    music: {
-        blockIconURI: musicIcon
-    },
-    pen: {
-        blockIconURI: penIcon
-    },
-    text2speech: {
-        blockIconURI: text2speechIcon
-    },
-    translate: {
-        blockIconURI: translateIcon
-    },
-    videoSensing: {
-        blockIconURI: videoSensingIcon
-    }
+    music: {blockIconURI: musicIcon},
+    pen: {blockIconURI: penIcon},
+    text2speech: {blockIconURI: text2speechIcon},
+    translate: {blockIconURI: translateIcon},
+    videoSensing: {blockIconURI: videoSensingIcon}
 };
 
 const clamp = (value, lower, upper) => Math.max(lower, Math.min(upper, value));

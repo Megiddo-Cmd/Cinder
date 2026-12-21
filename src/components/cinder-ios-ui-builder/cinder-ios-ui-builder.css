@@ -32,6 +32,28 @@
     line-height: 1.4;
 }
 
+.function-label-tool {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0 0 0.75rem;
+    color: #555560;
+    font-size: 0.7rem;
+}
+
+.function-label-tool input {
+    min-width: 8rem;
+    padding: 0.3rem 0.4rem;
+    border: 1px solid #c9c9d5;
+    border-radius: 0.25rem;
+    font: inherit;
+}
+
+.function-label-tool strong {
+    color: #43438c;
+}
+
 .framework-tag {
     flex: 0 0 auto;
     padding: 0.25rem 0.5rem;
@@ -160,6 +182,31 @@
     border-radius: 0.25rem;
     font: inherit;
     font-size: 0.7rem;
+}
+
+.node-properties {
+    display: grid;
+    gap: 0.2rem;
+    padding: 0.25rem 0.4rem 0.4rem;
+    color: #555560;
+    font-size: 0.62rem;
+}
+
+.node-properties input {
+    width: 100%;
+    min-width: 0;
+    padding: 0.25rem 0.35rem;
+    border: 1px solid #d4d4dd;
+    border-radius: 0.25rem;
+    color: #343440;
+    font: inherit;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.node-properties small {
+    color: #a93632;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
 }
 
 .remove-node {
@@ -380,5 +427,73 @@
 
     .device-preview {
         grid-row: span 2;
+    }
+}
+
+.glass-preview-option {
+    display: flex;
+    min-height: 1.8rem;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    margin: 0 0 0.35rem;
+    color: #464653;
+    font-size: 0.68rem;
+}
+
+.glass-preview-option input {
+    margin: 0;
+    accent-color: #6b70c8;
+}
+
+.glass-preview-option small {
+    flex-basis: 100%;
+    margin-left: 1.1rem;
+    color: #777785;
+    font-size: 0.58rem;
+}
+
+.device-preview-glass .device-content {
+    background:
+        radial-gradient(ellipse at 16% 18%, rgba(255, 197, 126, 0.88), transparent 43%),
+        radial-gradient(ellipse at 82% 32%, rgba(129, 153, 255, 0.8), transparent 45%),
+        radial-gradient(ellipse at 48% 92%, rgba(221, 135, 220, 0.78), transparent 48%),
+        linear-gradient(145deg, #d8eaff, #f2dff2 54%, #fff1dc);
+}
+
+/* ReactBits Glass Surface visual treatment; intentionally limited to the live preview. */
+.glass-surface {
+    position: relative;
+    isolation: isolate;
+    padding: 0.6rem;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.68);
+    border-radius: 1rem;
+    background: rgba(255, 255, 255, 0.18);
+    -webkit-backdrop-filter: blur(12px) saturate(1.4) brightness(1.04);
+    backdrop-filter: blur(12px) saturate(1.4) brightness(1.04);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.82),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.34),
+        0 0.35rem 1.1rem rgba(39, 43, 86, 0.12);
+}
+
+.glass-surface::before {
+    position: absolute;
+    z-index: -1;
+    border-radius: inherit;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.42), transparent 42%, transparent 64%, rgba(255, 255, 255, 0.18));
+    content: '';
+    inset: 0;
+    pointer-events: none;
+}
+
+.glass-surface > * {
+    position: relative;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass-surface {
+        background: rgba(255, 255, 255, 0.78);
     }
 }
