@@ -853,8 +853,12 @@ export const hasCinderBlocks = vm => {
 
 export const runCinderWasmFromVM = async vm => {
     if (!vm || !hasCinderBlocks(vm)) return null;
-    const cSource = generateCSourceFromVM(vm, {wasm: true});
-    try {
+  const cSource = generateCSourceFromVM(vm, {wasm: true});
+  if (cSource.includes('cinder_graphics(3,')) {
+  vm.runtime.cinderGraphicsEnabled = true;
+  vm.runtime.emit('CINDER_EXTENSIONS_CHANGED');
+  }
+  try {
         return await compileAndRunC(cSource, vm);
     } catch (err) {
         if (vm.runtime && typeof vm.runtime.writeCinderConsole === 'function') {

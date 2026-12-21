@@ -124,7 +124,7 @@ export const cinderCategories = [
         {id: 'c_return', label: '값 %1 반환하고 함수 종료 (return)', args: [value('VALUE')]}
     ]},
     {name: 'CinderGL 스프라이트', en: 'CinderGL Sprites', color: '#5b8def', blocks: [
-        {id: 'cinder_gl_init', label: 'CinderGL 초기화', top: true},
+        {id: 'cinder_gl_init', label: 'CinderGL 초기화'},
         {id: 'cinder_gl_drawSprite', label: '스프라이트 %1 를 x %2 y %3 크기 %4 로 표시',
             args: [word('SPRITE', 'Sprite1'), value('X', '0'), value('Y', '0'), value('SIZE', '100')]},
         {id: 'cinder_gl_setSpriteCostume', label: '스프라이트 %1 모양 %2 로 바꾸기',

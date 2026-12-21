@@ -7,7 +7,7 @@ import VM from 'scratch-vm';
 import Box from '../components/box/box.jsx';
 import greenFlag from '../components/green-flag/icon--green-flag.svg';
 import {setStartedState} from '../reducers/vm-status.js';
-import {runCinderWasmFromVM} from '../lib/cinder-wasm-compiler';
+import {hasCinderBlocks, runCinderWasmFromVM} from '../lib/cinder-wasm-compiler';
 
 class GreenFlagOverlay extends React.Component {
     constructor (props) {
@@ -19,8 +19,11 @@ class GreenFlagOverlay extends React.Component {
 
     handleClick () {
         this.props.vm.start();
-        this.props.vm.greenFlag();
-        runCinderWasmFromVM(this.props.vm);
+        if (hasCinderBlocks(this.props.vm)) {
+            runCinderWasmFromVM(this.props.vm);
+        } else {
+            this.props.vm.greenFlag();
+        }
 
         // FIXME: some unknown edge cases are causing start() to be called but for the
         // RUNTIME_STARTED listener to not update redux, causing this to always be

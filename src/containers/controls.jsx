@@ -5,7 +5,7 @@ import VM from 'scratch-vm';
 import {connect} from 'react-redux';
 
 import ControlsComponent from '../components/controls/controls.jsx';
-import {runCinderWasmFromVM} from '../lib/cinder-wasm-compiler';
+import {hasCinderBlocks, runCinderWasmFromVM} from '../lib/cinder-wasm-compiler';
 
 class Controls extends React.Component {
     constructor (props) {
@@ -33,8 +33,12 @@ class Controls extends React.Component {
             if (!this.props.isStarted) {
                 this.props.vm.start();
             }
-            this.props.vm.greenFlag();
-            runCinderWasmFromVM(this.props.vm);
+            if (hasCinderBlocks(this.props.vm)) {
+                this.props.vm.stopAll();
+                runCinderWasmFromVM(this.props.vm);
+            } else {
+                this.props.vm.greenFlag();
+            }
         }
     }
     handleStopAllClick (e) {

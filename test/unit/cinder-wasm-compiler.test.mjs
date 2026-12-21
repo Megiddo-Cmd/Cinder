@@ -40,6 +40,41 @@ test('generateCSourceFromVM resolves data_variable and auto-adds & in c_scanf', 
     assert.match(source, /printf\("%d", score\);/);
 });
 
+test('generateCSourceFromVM keeps CinderGL initialization and draw calls in a stackable main body', () => {
+    const blockMap = {
+        main: {id: 'main', opcode: 'c_main', inputs: {BODY: {block: 'init'}}, fields: {}, next: null},
+        init: {id: 'init', opcode: 'cinder_gl_init', inputs: {}, fields: {}, next: 'draw'},
+        draw: {
+            id: 'draw',
+            opcode: 'cinder_gl_drawSprite',
+            inputs: {
+                SPRITE: {shadow: 'sprite'},
+                X: {shadow: 'x'},
+                Y: {shadow: 'y'},
+                SIZE: {shadow: 'size'}
+            },
+            fields: {},
+            next: null
+        },
+        sprite: {id: 'sprite', opcode: 'text', inputs: {}, fields: {TEXT: {value: 'Sprite1'}}, next: null},
+        x: {id: 'x', opcode: 'math_number', inputs: {}, fields: {NUM: {value: '0'}}, next: null},
+        y: {id: 'y', opcode: 'math_number', inputs: {}, fields: {NUM: {value: '0'}}, next: null},
+        size: {id: 'size', opcode: 'math_number', inputs: {}, fields: {NUM: {value: '100'}}, next: null}
+    };
+    const vm = {
+        editingTarget: {
+            blocks: {
+                getScripts: () => ['main'],
+                getBlock: id => blockMap[id] || null
+            }
+        },
+        extensionManager: {isExtensionLoaded: () => false}
+    };
+    const source = generateCSourceFromVM(vm, {wasm: true});
+    assert.match(source, /cinder_graphics\(3, 1,/);
+    assert.match(source, /cinder_graphics\(3, 2,/);
+});
+
 test('generateCSourceFromVM joins format specifiers, escapes, and multi-arguments', () => {
     const blockMap = {
         main: {id: 'main', opcode: 'c_main', inputs: {BODY: {block: 'scan1'}}, fields: {}, next: null},
