@@ -777,18 +777,18 @@ export const compileAndRunC = async (cSource, vm) => {
     write(`[WASM] Compiled ${wasmBytes.length} bytes${headerCount ? ` (-I/workspace, ${headerCount} header(s))` : ''}.\n`);
     const runtime = vm && vm.runtime;
     const surfaces = runtime && runtime.cinderGraphicsSurfaces;
-    const graphicsHost = surfaces ? ({extension, op, args, decodeCString}) => {
-        const surface = extension === 1 ? surfaces.sdl : extension === 2 ? surfaces.raylib : surfaces.sdl || surfaces.raylib;
-        // Do not require ctx here: init/createWindow are responsible for
-        // creating the canvas, and rejecting them makes every WASM graphics
-        // program a silent no-op on its first call.
-        if (!surface) return;
+    const graphicsHost = runtime ? ({extension, op, args, decodeCString}) => {
+        const surface = extension === 1 ? surfaces && surfaces.sdl :
+            extension === 2 ? surfaces && surfaces.raylib :
+                surfaces && (surfaces.sdl || surfaces.raylib);
         const [a, b, c, d, e] = args;
         if (extension === 3) {
             if (op === 1) return;
             const name = decodeCString(a);
             const target = (runtime.targets || []).find(candidate =>
-                !candidate.isStage && String(candidate.name || '') === name
+                !candidate.isStage &&
+                String(typeof candidate.getName === 'function' ? candidate.getName() :
+                    candidate.sprite && candidate.sprite.name || candidate.name || '') === name
             );
             if (!target) return;
             if (op === 2) {
@@ -805,6 +805,10 @@ export const compileAndRunC = async (cSource, vm) => {
             }
             return;
         }
+        // Do not require ctx here: init/createWindow are responsible for
+        // creating the canvas, and rejecting them makes every WASM graphics
+        // program a silent no-op on its first call.
+        if (!surface) return;
         const ext = extension === 1 ? runtime._cinderSDLExtension : runtime._cinderRaylibExtension;
         if (!ext) return;
         if (extension === 1) {

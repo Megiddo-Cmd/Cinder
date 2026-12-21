@@ -181,6 +181,23 @@ test('CinderGL sprite calls update the Scratch target through the active graphic
     assert.deepEqual(calls, [['xy', 12, 34], ['size', 80], ['visible', true]]);
 });
 
+test('CinderGL sprite calls work without SDL/raylib and resolve RenderedTarget names', async () => {
+    const {compileAndRunC} = await import('../../src/lib/cinder-wasm-compiler.js');
+    const calls = [];
+    const target = {
+        isStage: false,
+        getName: () => 'Sprite1',
+        setXY: (...args) => calls.push(['xy', ...args]),
+        setSize: value => calls.push(['size', value]),
+        setVisible: value => calls.push(['visible', value])
+    };
+    await compileAndRunC(
+        'int main(void) { cinder_graphics(3, 2, "Sprite1", -20, 30, 120, 0, 0); return 0; }',
+        {runtime: {targets: [target], writeCinderConsole: () => {}}}
+    );
+    assert.deepEqual(calls, [['xy', -20, 30], ['size', 120], ['visible', true]]);
+});
+
 test('raylib WindowShouldClose returns the current host window state', async () => {
     const wasmBytes = compileCToWasm('int main(void) { if (cinder_should_close()) return 1; return 0; }');
     const host = () => {};
