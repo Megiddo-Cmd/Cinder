@@ -8,7 +8,7 @@ Projects can be saved as `.cb1` files, which preserve the project workspace and 
 
 CinderGL renders from copied Scratch sprite and costume data without changing the Scratch VM's original stage or sprite state. The browser renderer supports Canvas2D fallback, OpenGL ES-style WebGL2, and a WebGPU path (which may use Vulkan internally but is not direct Vulkan).
 
-The Export panel can generate Xcode project ZIPs for C, C++, Objective-C, and Swift. macOS command-line targets support selectable minimum deployment versions and architectures. iOS app targets include a product name, Bundle Identifier, iOS deployment target, and a light CSS-only iPhone/iPad stage-layout preview. The preview is not an iOS simulator and does not execute the generated app. Build iOS/macOS projects on macOS using Xcode. Native CinderGL rendering is not yet bundled with the native exports; generated native graphics calls are placeholders.
+The Export panel can generate Xcode project ZIPs for C, C++, Objective-C, and Swift. macOS command-line targets support selectable minimum deployment versions and architectures. iOS app targets include a product name, Bundle Identifier, iOS deployment target, and a SwiftUI or UIKit shell. The iPhone/iPad layout preview mounts the loaded browser CinderGL renderer's actual canvas; its device frame is not an iOS simulator. Native Xcode exports bundle a portable CPU RGBA software renderer with framebuffer and texture-registration APIs. Apps register decoded RGBA8 textures before drawing; Scratch assets are not automatically decoded into native textures. Build iOS/macOS projects on macOS using Xcode.
 
 ## Setup
 

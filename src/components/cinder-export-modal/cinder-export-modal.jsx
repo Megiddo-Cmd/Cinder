@@ -1,4 +1,4 @@
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import PropTypes from 'prop-types';
 import {defineMessages, FormattedMessage, injectIntl, intlShape} from 'react-intl';
 import Modal from '../../containers/modal.jsx';
@@ -174,9 +174,12 @@ const CinderExportModal = ({intl, locale, onClose, projectTitle, settingsOnly, v
     const [xcodeArchitecture, setXcodeArchitecture] = useState('universal');
     const [xcodePlatform, setXcodePlatform] = useState('macos');
     const [iosDeploymentTarget, setIosDeploymentTarget] = useState('17.0');
+    const [iosUIFramework, setIosUIFramework] = useState('swiftui');
     const [xcodeProductName, setXcodeProductName] = useState(() => sanitizeAppName(config.metadata.appName || projectTitle || 'CinderApp'));
     const [bundleIdentifier, setBundleIdentifier] = useState(() => `com.cinder.${sanitizeAppName(config.metadata.appName || projectTitle || 'app').toLowerCase()}`);
     const [previewDevice, setPreviewDevice] = useState('iphone');
+    const [previewCinderGLReady, setPreviewCinderGLReady] = useState(false);
+    const previewCanvasHost = useRef(null);
 
     useEffect(() => {
         const recommendDesktop = () => {
@@ -201,6 +204,30 @@ const CinderExportModal = ({intl, locale, onClose, projectTitle, settingsOnly, v
             config.icon.customIconBase64 : null;
         setCustomIconPreview(source);
     }, [config.icon]);
+
+    useEffect(() => {
+        const host = previewCanvasHost.current;
+        if (xcodePlatform !== 'ios' || !host) return undefined;
+        const extension = vm.runtime && vm.runtime._cinderGLExtension;
+        let active = true;
+        setPreviewCinderGLReady(false);
+        if (!extension) return () => { active = false; };
+
+        Promise.resolve(extension.renderProject()).then(() => {
+            if (!active) return;
+            const canvas = extension.surface && extension.surface.canvas;
+            if (!canvas) return;
+            host.appendChild(canvas);
+            setPreviewCinderGLReady(true);
+        }).catch(() => {
+            if (active) setPreviewCinderGLReady(false);
+        });
+        return () => {
+            active = false;
+            const canvas = extension.surface && extension.surface.canvas;
+            if (canvas && canvas.parentNode === host) host.removeChild(canvas);
+        };
+    }, [vm, xcodePlatform, previewDevice]);
 
     const applyConfig = next => {
         const normalized = normalizeProjectConfig(next);
@@ -342,6 +369,7 @@ const CinderExportModal = ({intl, locale, onClose, projectTitle, settingsOnly, v
                 platform: xcodePlatform,
                 deploymentTarget: xcodeDeploymentTarget,
                 iosDeploymentTarget,
+                iosUIFramework,
                 architecture: xcodeArchitecture,
                 customHeaders: vm.runtime.cinderCustomHeaders || []
             });
@@ -469,6 +497,10 @@ const CinderExportModal = ({intl, locale, onClose, projectTitle, settingsOnly, v
                                     <select id="cinder-xcode-ios-deployment" value={iosDeploymentTarget} onChange={event => setIosDeploymentTarget(event.target.value)}>
                                         {IOS_DEPLOYMENT_TARGETS.map(version => <option key={version} value={version}>{`iOS ${version}`}</option>)}
                                     </select>
+                                    <label htmlFor="cinder-xcode-ios-ui-framework">{'UI framework'}</label>
+                                    <select id="cinder-xcode-ios-ui-framework" value={iosUIFramework} onChange={event => setIosUIFramework(event.target.value)}>
+                                        <option value="swiftui">{'SwiftUI'}</option><option value="uikit">{'UIKit'}</option>
+                                    </select>
                                 </React.Fragment> : null}
                                 <label htmlFor="cinder-xcode-language"><FormattedMessage defaultMessage="Source language" description="Xcode export source language" id="cinder.export.xcodeLanguage" /></label>
                                 <select id="cinder-xcode-language" value={xcodeLanguage} onChange={event => setXcodeLanguage(event.target.value)}>
@@ -499,13 +531,17 @@ const CinderExportModal = ({intl, locale, onClose, projectTitle, settingsOnly, v
                                     <div className={styles.iosStatusBar}>{'9:41'} <span>{'●●● ▰'}</span></div>
                                     <div className={styles.iosAppHeader}>{xcodeProductName || 'Cinder App'}</div>
                                     <div className={`${styles.iosStage} ${previewDevice === 'ipad' ? styles.iosStageTablet : ''}`}>
-                                        <span>{'Stage · 480 × 360'}</span><b>{xcodeProductName || 'Cinder'}</b>
+                                        <div ref={previewCanvasHost} className={styles.iosCinderGLCanvas} />
+                                        {!previewCinderGLReady ? <span>{vm.runtime._cinderGLExtension ?
+                                            'Preparing CinderGL scene…' : 'Load CinderGL from the Extensions tab to preview its scene.'}</span> : null}
                                     </div>
                                     <div className={styles.iosTabBar}>{'Home / Projects / Settings'}</div>
                                 </div>
-                                <p className={styles.note}>{'CSS-only stage layout preview; this is not an iOS simulator and does not execute generated native code.'}</p>
+                                <p className={styles.note}>{'The stage is drawn by the loaded browser CinderGL renderer. This lightweight layout preview is not an iOS simulator and does not execute the generated app.'}</p>
                             </div> : null}
-                            <p className={styles.note}><FormattedMessage defaultMessage="This exports a macOS command-line target. Code signing is disabled by default; no team, identity, or notarization is configured. For external distribution, configure signing and notarization separately. Build with Xcode on macOS. Native CinderGL graphics are not included." description="Xcode target, signing, and native renderer limitations" id="cinder.export.xcodePlatformNote" /></p>
+                            <p className={styles.note}>{xcodePlatform === 'ios' ?
+                                'This exports an iOS app target. Build and run it with Xcode on macOS; device signing may be required. Native CinderGL renders into the app-owned stage view.' :
+                                'This exports a macOS command-line target. Code signing is disabled by default; no team, identity, or notarization is configured. For external distribution, configure signing and notarization separately. Build with Xcode on macOS.'}</p>
                         </section>
                         <section className={styles.section}>
                             <h3><FormattedMessage defaultMessage="Desktop builds" description="Desktop build targets" id="cinder.export.desktopBuilds" /></h3>

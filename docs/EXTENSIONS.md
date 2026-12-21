@@ -14,7 +14,7 @@ The extension catalogue is `src/lib/libraries/extensions/index.jsx`.
 | --- | --- | --- |
 | **SDL (`SDL.h`)** | 2D graphics, window setup and input-related SDL blocks. / 2D 그래픽, 창 설정 및 입력 관련 SDL 블록 | The current embedded graphics bridge handles initialization, window creation, draw color, clear, filled rectangle, line, present, delay and quit. / 내장 그래픽 브리지는 초기화, 창 생성, 그리기 색, 화면 지우기, 채워진 사각형, 선, 표시, 지연, 종료를 처리합니다. |
 | **raylib (`raylib.h`)** | Window and simple 2D drawing blocks. / 창과 기본 2D 그리기 블록 | The embedded bridge handles window setup, begin/end drawing, background clear, rectangle, circle, line, text, close and window-close polling. / 내장 브리지는 창 설정, 그리기 시작·종료, 배경 지우기, 사각형·원·선·문자열 그리기, 창 닫기 및 닫힘 상태 확인을 처리합니다. |
-| **CinderGL (`CinderGL.h`)** | Independently renders copied Scratch sprite, costume and backdrop data to a Cinder-owned canvas. / 복사한 Scratch 스프라이트·모양·배경 데이터를 Cinder 전용 캔버스에 독립 렌더링 | Load it explicitly from the Extensions tab. Scratch VM only displays the output canvas; CinderGL does not mutate VM targets. Current renderer uses Canvas 2D; OpenGL/Vulkan are future plans. / 확장 탭에서 직접 불러와야 합니다. Scratch VM은 결과 캔버스만 표시하며 CinderGL은 VM 대상을 변경하지 않습니다. 현재 렌더러는 Canvas 2D이며 OpenGL·Vulkan은 향후 계획입니다. |
+| **CinderGL (`CinderGL.h`)** | Independently renders copied Scratch sprite, costume and backdrop data to a Cinder-owned canvas. / 복사한 Scratch 스프라이트·모양·배경 데이터를 Cinder 전용 캔버스에 독립 렌더링 | Load it explicitly from the Extensions tab. Browser rendering supports Canvas2D fallback, WebGL2 and WebGPU. Xcode exports include a portable native CPU RGBA renderer and texture/framebuffer APIs; apps must register decoded pixel buffers. / 확장 탭에서 직접 불러와야 합니다. 브라우저 렌더링은 Canvas2D fallback, WebGL2, WebGPU를 지원합니다. Xcode 내보내기는 이식 가능한 네이티브 CPU RGBA 렌더러와 텍스처·프레임버퍼 API를 포함하며 앱에서 디코딩한 픽셀 버퍼를 등록해야 합니다. |
 | **stdio (`stdio.h`)** | Standard I/O-related C blocks, including formatted output and file-related block generation. / 형식화 출력 및 파일 관련 코드 생성을 포함한 표준 입출력 C 블록 | In the embedded compiler, the implemented output subset is `printf`, `puts` and `putchar`; see limitations below. / 내장 컴파일러에서 구현된 출력 하위 집합은 아래 제한사항의 `printf`, `puts`, `putchar`입니다. |
 | **stdlib (`stdlib.h`)** | Standard utility and memory-related C blocks. / 표준 유틸리티 및 메모리 관련 C 블록 | A recognized header does not imply that every standard-library function is implemented by the browser runtime. / 헤더를 인식한다고 해서 모든 표준 라이브러리 함수가 브라우저 런타임에 구현된 것은 아닙니다. |
 
@@ -35,9 +35,9 @@ The current CinderGL blocks support:
 - Set sprite position, direction, size, rotation style and layer order; step costumes forward/backward. / 스프라이트 위치·방향·크기·회전 방식·레이어 순서 설정, 모양 앞·뒤로 변경
 - Change the stage backdrop by 1-based index or by name. / 1부터 시작하는 번호 또는 이름으로 무대 배경 변경
 
-The current renderer is Canvas 2D. OpenGL/Vulkan backends and Xcode project export (`.xcodeproj`, C/C++/Objective-C/Swift modes, and the proposed Windows WSM workflow) are future planning items, not implemented capabilities. Platform requirements and the exact role of WSM must be validated before promising that Xcode projects can be built or run on Windows.
+The browser CinderGL renderers include Canvas 2D, WebGL2, and WebGPU paths; Xcode exports bundle a separate software renderer rather than those browser GPU backends. The iOS project generator can create SwiftUI or UIKit shells. Platform requirements and the exact role of WSM must be validated before promising that Xcode projects can be built or run on Windows.
 
-현재 렌더러는 Canvas 2D입니다. OpenGL/Vulkan 백엔드와 Xcode 프로젝트 내보내기(`.xcodeproj`, C/C++/Objective-C/Swift 모드, 제안된 Windows WSM 흐름)는 향후 계획이며 구현된 기능이 아닙니다. Xcode 프로젝트를 Windows에서 빌드·실행할 수 있다고 안내하기 전에 플랫폼 요구사항과 WSM의 정확한 역할을 검증해야 합니다.
+브라우저 CinderGL은 Canvas 2D, WebGL2, WebGPU 경로를 제공하고, Xcode 내보내기는 브라우저 GPU 경로와 별개인 소프트웨어 렌더러를 포함합니다. iOS 프로젝트 생성기는 SwiftUI 또는 UIKit 셸을 만들 수 있습니다. Xcode 프로젝트를 Windows에서 빌드·실행할 수 있다고 안내하기 전에 플랫폼 요구사항과 WSM의 정확한 역할을 검증해야 합니다.
 
 ## Embedded compiler and runtime limits / 내장 컴파일러 및 런타임 제한
 
