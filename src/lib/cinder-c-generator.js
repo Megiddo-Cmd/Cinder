@@ -581,17 +581,30 @@ export const generateCSourceFromVM = (vm, options = {}) => {
     try {
 
     const includes = new Set();
+    const includeKeys = new Set();
+    const addInclude = include => {
+        const value = String(include);
+        const directive = value.match(/^\s*#\s*(?:include|import)\s*[<"]([^>"]+)[>"]/);
+        const bareHeader = value.match(/^\s*[<"]([^>"]+)[>"]\s*$/);
+        const header = directive ? directive[1] : bareHeader && bareHeader[1];
+        const key = header ? `header:${header}` : `literal:${value}`;
+        if (includeKeys.has(key)) return;
+        includeKeys.add(key);
+        includes.add(include);
+    };
     const preprocessorLines = [];
     const functions = [];
     let mainBody = '';
     const looseStatements = [];
 
-    if (vm && vm.extensionManager && !ctx.wasm && !options.requireExplicitImports) {
-        if (vm.extensionManager.isExtensionLoaded('stdio')) includes.add('<stdio.h>');
-        if (vm.extensionManager.isExtensionLoaded('stdlib')) includes.add('<stdlib.h>');
-        if (vm.extensionManager.isExtensionLoaded('sdl')) includes.add('<SDL2/SDL.h>');
-        if (vm.extensionManager.isExtensionLoaded('raylib')) includes.add('"raylib.h"');
-        if (vm.extensionManager.isExtensionLoaded('cindergl')) includes.add('"CinderGL.h"');
+    const sourceLanguage = options.language || 'c';
+    if (vm && vm.extensionManager && !ctx.wasm && !options.requireExplicitImports &&
+        (sourceLanguage === 'c' || sourceLanguage === 'cpp')) {
+        if (vm.extensionManager.isExtensionLoaded('stdio')) addInclude('<stdio.h>');
+        if (vm.extensionManager.isExtensionLoaded('stdlib')) addInclude('<stdlib.h>');
+        if (vm.extensionManager.isExtensionLoaded('sdl')) addInclude('<SDL2/SDL.h>');
+        if (vm.extensionManager.isExtensionLoaded('raylib')) addInclude('"raylib.h"');
+        if (vm.extensionManager.isExtensionLoaded('cindergl')) addInclude('"CinderGL.h"');
     }
 
     if (blocks) {
@@ -600,15 +613,15 @@ export const generateCSourceFromVM = (vm, options = {}) => {
             if (!top) continue;
             if (top.opcode === 'c_import') {
                 const module = getInputValue(blocks, top, 'MODULE', 'stdio.h', ctx).trim();
-                const language = options.language || 'c';
+                const language = sourceLanguage;
                 // Swift module markers are moved into the generated Swift shell by the Xcode exporter.
-                includes.add(formatImportLine(module, language));
+                addInclude(formatImportLine(module, language));
             } else if (top.opcode === 'c_include') {
                 const header = getInputValue(blocks, top, 'HEADER', 'stdio.h', ctx).trim();
-                includes.add(formatImportLine(header, options.language || 'c'));
+                addInclude(formatImportLine(header, sourceLanguage));
             } else if (top.opcode === 'c_include_local') {
                 const header = getInputValue(blocks, top, 'HEADER', '"my.h"', ctx).trim();
-                includes.add(formatImportLine(header, options.language || 'c', {local: true}));
+                addInclude(formatImportLine(header, sourceLanguage, {local: true}));
             } else if (top.opcode === 'c_define') {
                 preprocessorLines.push(`#define ${getInputValue(blocks, top, 'NAME', 'PI', ctx)} ${getInputValue(blocks, top, 'VALUE', '3.14', ctx)}`);
             } else if (top.opcode === 'c_define_macro') {

@@ -500,3 +500,18 @@ test('explicit import blocks emit language syntax and strict export rejects miss
     assert.doesNotMatch(generateCSourceFromVM(makeVM('c_import', 'MODULE', 'stdio.h'), {requireExplicitImports: true}), /#include <stdio\.h>/);
     assert.match(generateCSourceFromVM(makeVM('c_import', 'MODULE', 'stdio.h', 'c_printf'), {requireExplicitImports: true}), /#include <stdio\.h>/);
 });
+
+test('generated source deduplicates the same header across include spellings and extension defaults', () => {
+    const blocks = {
+        system: {id: 'system', opcode: 'c_import', inputs: {MODULE: {block: 'system-name'}}, fields: {}, next: null},
+        'system-name': {id: 'system-name', opcode: 'text', inputs: {}, fields: {TEXT: {value: 'stdio.h'}}, next: null},
+        local: {id: 'local', opcode: 'c_include_local', inputs: {HEADER: {block: 'local-name'}}, fields: {}, next: null},
+        'local-name': {id: 'local-name', opcode: 'text', inputs: {}, fields: {TEXT: {value: 'stdio.h'}}, next: null}
+    };
+    const vm = {
+        editingTarget: {blocks: {getScripts: () => ['system', 'local'], getBlock: id => blocks[id] || null}},
+        extensionManager: {isExtensionLoaded: name => name === 'stdio'}
+    };
+    const source = generateCSourceFromVM(vm);
+    assert.equal((source.match(/^#include .*stdio\.h[>"]$/gm) || []).length, 1);
+});
