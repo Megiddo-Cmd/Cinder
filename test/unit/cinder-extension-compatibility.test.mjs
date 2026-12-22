@@ -7,8 +7,8 @@ import {
 
 const extensions = [
     {extensionId: 'cindergl', supportedXcodeLanguages: ['c', 'cpp', 'objc', 'swift']},
-    {extensionId: 'sdl', supportedXcodeLanguages: ['c', 'cpp', 'objc']},
-    {extensionId: 'raylib', supportedXcodeLanguages: ['c', 'cpp', 'objc']},
+    {extensionId: 'sdl', supportedXcodeLanguages: ['c', 'cpp']},
+    {extensionId: 'raylib', supportedXcodeLanguages: ['c', 'cpp']},
     {extensionId: 'stdio', supportedXcodeLanguages: ['c', 'cpp', 'objc', 'swift']},
     {extensionId: 'stdlib', supportedXcodeLanguages: ['c', 'cpp', 'objc', 'swift']},
     'scratch-extension'
@@ -22,7 +22,10 @@ test('extension library filters Cinder headers by source-language compatibility 
         'cindergl', 'stdio', 'stdlib', 'scratch-extension'
     ]);
     assert.deepEqual(filterExtensionsByLanguage(extensions, 'objc').map(item => item.extensionId || item), [
-        'cindergl', 'sdl', 'raylib', 'stdio', 'stdlib', 'scratch-extension'
+        'cindergl', 'stdio', 'stdlib', 'scratch-extension'
+    ]);
+    assert.deepEqual(filterExtensionsByLanguage(extensions, 'swift').map(item => item.extensionId || item), [
+        'cindergl', 'stdio', 'stdlib', 'scratch-extension'
     ]);
 });
 
@@ -43,4 +46,5 @@ test('loaded extension toolbox categories follow the selected source language', 
         categories[0], categories[2]
     ]);
     assert.deepEqual(filterExtensionCategoriesByLanguage(categories, extensions, 'cpp'), categories);
+    assert.deepEqual(filterExtensionCategoriesByLanguage(categories, extensions, 'objc'), [categories[0], categories[2]]);
 });

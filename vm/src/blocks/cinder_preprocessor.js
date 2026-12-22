@@ -2,6 +2,7 @@
 class CinderPreprocessorBlocks {
     getPrimitives () {
         return {
+            c_import: this.directive,
             c_include: this.directive,
             c_include_local: this.directive,
             c_define: this.directive,

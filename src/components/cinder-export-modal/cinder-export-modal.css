@@ -259,7 +259,8 @@
 }
 
 .ios-device {
-    width: min(17rem, 100%);
+    width: min(24rem, 100%);
+    max-height: min(72vh, 48rem);
     aspect-ratio: 9 / 19.5;
     display: flex;
     flex-direction: column;
@@ -272,7 +273,7 @@
 }
 
 .ios-tablet {
-    width: min(24rem, 100%);
+    width: min(34rem, 100%);
     aspect-ratio: 3 / 4;
     border-radius: 1.7rem;
 }

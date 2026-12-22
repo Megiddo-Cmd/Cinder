@@ -53,7 +53,7 @@ const sourceFor = type => {
 /** Build a complete, deterministic files map for one special Xcode target template. */
 export const buildXcodeSpecialTemplateFiles = ({
     appName = 'CinderProject', productName = appName, bundleIdentifier = '', targetType,
-    cSource = '#include <stdio.h>\nint main(void) { return 0; }\n'
+    cSource = '#include <stdio.h>\nint main(void) { return 0; }\n', customSources = []
 } = {}) => {
     if (!Object.prototype.hasOwnProperty.call(templates, targetType)) throw new Error(`Unsupported Xcode special target type: ${targetType}`);
     const template = templates[targetType];
@@ -95,6 +95,11 @@ export const buildXcodeSpecialTemplateFiles = ({
             const nativeRef = fileRef('CinderGLNative.c', 'sourcecode.c.c'); groupChildren.push(nativeRef); srcs.push(buildFile(nativeRef));
             const headerRef = fileRef('CinderGL.h', 'sourcecode.c.h'); groupChildren.push(headerRef);
             const bridgeRef = fileRef('CinderGL-Bridging-Header.h', 'sourcecode.c.h'); groupChildren.push(bridgeRef);
+            for (const source of customSources) {
+                const sourceRef = fileRef(source.filename, 'sourcecode.c.objc');
+                groupChildren.push(sourceRef);
+                srcs.push(buildFile(sourceRef));
+            }
         }
         const infoRef = fileRef(infoPath, 'text.plist.xml'); groupChildren.push(infoRef);
         if (entitlementPath) { const entitlementRef = fileRef(entitlementPath, 'text.plist.entitlements'); groupChildren.push(entitlementRef); }
@@ -201,6 +206,13 @@ export const buildXcodeSpecialTemplateFiles = ({
             const sourcePath = targetType === 'ios-app-clip' ? 'CinderAppClip.swift' : targetType === 'ios-widget' ? 'CinderWidget.swift' : 'MessagesViewController.swift';
             outputSources.set(sourcePath, sourceFor(targetType));
         } else outputSources.set('CinderHostTests.swift', sourceFor(targetType));
+    }
+    const reservedSourcePaths = new Set([...outputSources.keys()].map(path => path.toLowerCase()));
+    for (const source of customSources) {
+        const key = String(source.filename).toLowerCase();
+        if (reservedSourcePaths.has(key)) throw new Error(`Duplicate Xcode source filename: ${source.filename}`);
+        reservedSourcePaths.add(key);
+        outputSources.set(source.filename, String(source.content || ''));
     }
     for (const [path, content] of outputSources) files[path] = content;
 

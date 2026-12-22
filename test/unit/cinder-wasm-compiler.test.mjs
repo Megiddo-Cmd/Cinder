@@ -477,3 +477,26 @@ test('CinderGL preview renders an isolated project snapshot without loading the 
         globalThis.Image = previousImage;
     }
 });
+
+
+test('explicit import blocks emit language syntax and strict export rejects missing or unused extension imports', () => {
+    const makeVM = (opcode, inputName, value, bodyOpcode = null) => {
+        const blocks = {
+            import: {id: 'import', opcode: 'c_import', inputs: {[inputName]: {block: 'module'}}, fields: {}, next: null},
+            module: {id: 'module', opcode: 'text', inputs: {}, fields: {TEXT: {value}}, next: null}
+        };
+        if (bodyOpcode) {
+            blocks.main = {id: 'main', opcode: 'c_main', inputs: {BODY: {block: 'api'}}, fields: {}, next: null};
+            blocks.api = {id: 'api', opcode: bodyOpcode, inputs: {}, fields: {}, next: null};
+        }
+        return {editingTarget: {blocks: {getScripts: () => ['import', ...(bodyOpcode ? ['main'] : [])], getBlock: id => blocks[id] || null}}, extensionManager: {isExtensionLoaded: () => true}};
+    };
+    assert.match(generateCSourceFromVM(makeVM('c_import', 'MODULE', 'stdio.h'), {language: 'objc'}), /#import <stdio\.h>/);
+    const swift = generateCSourceFromVM(makeVM('c_import', 'MODULE', 'MapKit'), {language: 'swift'});
+    assert.match(swift, /CINDER_SWIFT_IMPORT:MapKit/);
+    const missingImportVM = makeVM('c_import', 'MODULE', 'stdio.h', 'c_printf');
+    missingImportVM.editingTarget.blocks.getScripts = () => ['main'];
+    assert.throws(() => generateCSourceFromVM(missingImportVM, {requireExplicitImports: true}), /require a matching/);
+    assert.doesNotMatch(generateCSourceFromVM(makeVM('c_import', 'MODULE', 'stdio.h'), {requireExplicitImports: true}), /#include <stdio\.h>/);
+    assert.match(generateCSourceFromVM(makeVM('c_import', 'MODULE', 'stdio.h', 'c_printf'), {requireExplicitImports: true}), /#include <stdio\.h>/);
+});

@@ -28,6 +28,7 @@ const isBooleanInput = (spec, arg) => booleanInputs.has(`${spec.id}:${arg.name}`
 
 export const cinderCategories = [
     {name: '전처리기', en: 'Preprocessor', color: '#e44884', blocks: [
+        {id: 'c_import', label: '불러오기 %1', args: [word('MODULE', 'stdio.h')], top: true},
         {id: 'c_include', label: '표준 헤더 %1 불러오기', args: [word('HEADER', 'stdio.h')], top: true},
         {id: 'c_header_token', label: '%1', args: [menu('HEADER',
             [['stdio.h', 'stdio.h'], ['stdlib.h', 'stdlib.h'], ['SDL.h', 'SDL.h'], ['raylib.h', 'raylib.h'], ['CinderGL.h', 'CinderGL.h'], ['math.h', 'math.h'], ['string.h', 'string.h']])],
@@ -175,6 +176,7 @@ export const cinderCategories = [
 ];
 
 const englishLabels = {
+    c_import: 'import module %1',
     c_include: 'import standard header %1',
     c_include_local: 'import my header file %1',
     c_define: 'define constant %1 as %2',

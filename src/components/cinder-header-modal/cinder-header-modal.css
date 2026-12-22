@@ -16,6 +16,13 @@
     align-items: center;
 }
 
+.swift-notice {
+    flex: 1;
+    color: #334155;
+    font-size: 0.8rem;
+    line-height: 1.4;
+}
+
 .upload-label,
 .action-button,
 .primary-button {
@@ -68,15 +75,26 @@
     text-align: center;
 }
 
+.file-row {
+    display: flex;
+    align-items: stretch;
+    margin: 0.1rem 0;
+}
+
 .file-item {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex: 1;
+    min-width: 0;
     padding: 0.4rem 0.5rem;
+    border: 0;
     border-radius: 4px;
+    background: transparent;
     cursor: pointer;
     font-family: monospace;
     font-size: 0.8rem;
+    text-align: left;
 }
 
 .file-item-active {
@@ -84,7 +102,23 @@
     font-weight: bold;
 }
 
+.file-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.file-type {
+    flex-shrink: 0;
+    margin-left: 0.35rem;
+    color: #64748b;
+    font-family: sans-serif;
+    font-size: 0.65rem;
+}
+
 .delete-button {
+    flex-shrink: 0;
+    padding: 0 0.4rem;
     border: none;
     background: transparent;
     color: #b91c1c;

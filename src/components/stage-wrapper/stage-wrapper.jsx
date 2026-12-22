@@ -57,6 +57,7 @@ const StageWrapperComponent = function (props) {
             className={classNames(
                 styles.stageWrapper,
                 {
+                    [styles.iosSimulatorActive]: isIOSSimulator,
                     [styles.embedded]: isEmbedded,
                     [styles.fullScreen]: isFullScreen,
                     [styles.loading]: loading,

@@ -29,20 +29,21 @@ import {
 
 const source = '#include "CinderGL.h"\nint main(void) { CinderGL_Init(); return 0; }\n';
 const exportModalSource = readFileSync(new URL('../../src/components/cinder-export-modal/cinder-export-modal.jsx', import.meta.url), 'utf8');
+const stageWrapperSource = readFileSync(new URL('../../src/components/stage-wrapper/stage-wrapper.jsx', import.meta.url), 'utf8');
 const declarations = text => Array.from(text.matchAll(/\b(?:void|int|const\s+uint8_t\s*\*)\s+(CinderGL_\w+)\s*\(([^;]*)\)\s*;/g), match => [
     match[1], match[2].trim() === 'void' || !match[2].trim() ? 0 : match[2].split(',').length
 ]).sort(([a], [b]) => a.localeCompare(b));
 
-test('export modal selects among Xcode targets and retains the isolated iOS stage simulator', () => {
+test('Project Settings selects Xcode targets while the iOS simulator replaces the editor stage', () => {
     assert.match(exportModalSource, /targetType,/);
     assert.match(exportModalSource, /platform: isIOS \? 'ios' : 'macos'/);
     assert.match(exportModalSource, /XCODE_TARGET_TYPES\.map/);
     assert.match(exportModalSource, /IOS_DEPLOYMENT_TARGETS : XCODE_DEPLOYMENT_TARGETS/);
     assert.match(exportModalSource, /config\.type === 'xcode'/);
-    assert.match(exportModalSource, /CinderGLExtension\.createPreview\(vm\.runtime\)/);
-    assert.match(exportModalSource, /iOS stage simulator|iOS 무대 시뮬레이터/);
-    assert.match(exportModalSource, /Write blocks in the existing Cinder editor/);
-    assert.match(exportModalSource, /does not create or build an iOS app/);
+    assert.match(exportModalSource, /settingsOnly \? <section/);
+    assert.doesNotMatch(exportModalSource, /iosPreviewSection|createPreview\(vm\.runtime\)/);
+    assert.match(stageWrapperSource, /isIOSSimulator \? \(/);
+    assert.match(stageWrapperSource, /<IOSStageSimulator vm=\{vm\} \/>/);
     assert.match(exportModalSource, /cinder\.export\.targetIosApp/);
     assert.match(exportModalSource, /cinder\.export\.targetIosLibrary/);
 });
@@ -89,17 +90,33 @@ test('iOS export selects a complete SwiftUI or UIKit shell and adds source/frame
 });
 
 test('iOS Swift imports are selectable from an explicit allowlist and deduplicated', () => {
-    assert.deepEqual(IOS_SWIFT_IMPORTS, ['Foundation', 'Combine', 'CoreLocation', 'MapKit', 'AVFoundation']);
+    assert.deepEqual(IOS_SWIFT_IMPORTS, ['Foundation', 'Combine', 'CoreLocation', 'MapKit', 'AVFoundation', 'CoreGraphics', 'CoreData', 'PhotosUI', 'StoreKit', 'UserNotifications', 'WebKit']);
     const files = buildXcodeProjectFiles({
         appName: 'Imports', cSource: source, platform: 'ios',
-        extraSwiftImports: ['Foundation', 'MapKit', 'MapKit', 'AVFoundation', 'UIKit.framework', 'import os']
+        extraSwiftImports: ['Foundation', 'MapKit', 'MapKit', 'AVFoundation', 'CoreData', 'UIKit.framework', 'import os']
     });
     const swift = files['CinderSwiftUIApp.swift'];
     assert.match(swift, /^import Foundation$/m);
-    assert.match(swift, /^import MapKit$/m);
-    assert.match(swift, /^import AVFoundation$/m);
-    assert.equal((swift.match(/^import MapKit$/gm) || []).length, 1);
+    assert.doesNotMatch(swift, /^import MapKit$/m);
+    assert.doesNotMatch(swift, /^import AVFoundation$/m);
+    assert.doesNotMatch(swift, /^import CoreData$/m);
+    assert.equal((swift.match(/^import MapKit$/gm) || []).length, 0);
     assert.doesNotMatch(swift, /UIKit\.framework|import os/);
+    assert.match(swift, /^import Foundation$/m);
+    assert.match(swift, /^import UIKit$/m);
+});
+
+
+
+test('Swift import block markers are moved into the Xcode app shell only for modules used by that shell', () => {
+    const files = buildXcodeProjectFiles({
+        appName: 'Imports', platform: 'ios', language: 'swift',
+        cSource: '/* CINDER_SWIFT_IMPORT:SwiftUI */\n/* CINDER_SWIFT_IMPORT:MapKit */\nint main(void) { return 0; }'
+    });
+    const app = files['CinderSwiftUIApp.swift'];
+    assert.match(app, /^import SwiftUI$/m);
+    assert.doesNotMatch(app, /^import MapKit$/m);
+    assert.doesNotMatch(files['CinderGenerated.c'], /CINDER_SWIFT_IMPORT/);
 });
 
 test('iOS UI-tree normalization strips invalid leaf children and repairs malformed nodes safely', () => {
@@ -251,6 +268,44 @@ test('Xcode export packages custom headers by safe basename and rejects duplicat
     assert.throws(() => buildXcodeProjectFiles({
         cSource: source, customHeaders: [{filename: 'one/shared.h'}, {filename: 'two/shared.h'}]
     }), /Duplicate Xcode header filename/);
+});
+
+const assertObjectiveCSourceInBuildPhase = (project, filename) => {
+    const escaped = filename.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const ref = project.match(new RegExp(`([A-Z0-9]{24}) = \\{isa = PBXFileReference; lastKnownFileType = sourcecode\\.c\\.objc; path = "${escaped}"`));
+    assert.ok(ref, `missing Objective-C file reference for ${filename}`);
+    const build = project.match(new RegExp(`([A-Z0-9]{24}) = \\{isa = PBXBuildFile; fileRef = ${ref[1]};`));
+    assert.ok(build, `missing PBXBuildFile for ${filename}`);
+    const sourcePhases = [...project.matchAll(/[A-Z0-9]{24} = \{isa = PBXSourcesBuildPhase;[^}]*\}/g)];
+    assert.ok(sourcePhases.some(phase => phase[0].includes(build[1])), `${filename} build file is not in a sources phase`);
+};
+
+test('Objective-C .m managed files are exported and registered as source build files', () => {
+    const customSource = {filename: 'nested/Helpers.m', content: '#import <Foundation/Foundation.h>\nvoid helper(void) {}\n'};
+    const files = buildXcodeProjectFiles({
+        appName: 'ObjC', language: 'objc', platform: 'ios', cSource: source,
+        customHeaders: [customSource]
+    });
+    const project = files['ObjC.xcodeproj/project.pbxproj'];
+    assert.equal(files['Helpers.m'], customSource.content);
+    assertObjectiveCSourceInBuildPhase(project, 'Helpers.m');
+    assert.throws(() => buildXcodeProjectFiles({
+        language: 'c', customHeaders: [customSource]
+    }), /require Objective-C language/);
+    assert.throws(() => buildXcodeProjectFiles({
+        language: 'objc', customHeaders: [{filename: 'one/Helper.m'}, {filename: 'two/helper.M'}]
+    }), /Duplicate Xcode source filename/);
+});
+
+test('Objective-C .m managed files are registered in native special-template targets', () => {
+    const customSource = {filename: 'CustomLogic.m', content: '@implementation CustomLogic\n@end\n'};
+    const files = buildXcodeProjectFiles({
+        appName: 'Game', language: 'objc', targetType: 'ios-game',
+        customHeaders: [customSource]
+    });
+    assert.equal(files['CustomLogic.m'], customSource.content);
+    const project = files['Game.xcodeproj/project.pbxproj'];
+    assertObjectiveCSourceInBuildPhase(project, 'CustomLogic.m');
 });
 
 test('Xcode export applies deployment target, architecture, and unsigned CLI defaults', () => {

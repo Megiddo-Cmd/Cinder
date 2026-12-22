@@ -65,6 +65,48 @@ const CINDERGL_WASM_OPS = {
     CinderGL_SetBackend: 26
 };
 
+const IMPORT_HEADER_ALIASES = Object.freeze({
+    stdio: 'stdio.h', stdlib: 'stdlib.h', string: 'string.h', math: 'math.h',
+    Foundation: 'Foundation/Foundation.h', UIKit: 'UIKit/UIKit.h', AppKit: 'AppKit/AppKit.h',
+    CoreGraphics: 'CoreGraphics/CoreGraphics.h', CoreLocation: 'CoreLocation/CoreLocation.h',
+    MapKit: 'MapKit/MapKit.h', AVFoundation: 'AVFoundation/AVFoundation.h',
+    SpriteKit: 'SpriteKit/SpriteKit.h', SceneKit: 'SceneKit/SceneKit.h', ARKit: 'ARKit/ARKit.h',
+    RealityKit: 'RealityKit/RealityKit.h', UniformTypeIdentifiers: 'UniformTypeIdentifiers/UniformTypeIdentifiers.h',
+    WidgetKit: 'WidgetKit/WidgetKit.h', Messages: 'Messages/Messages.h'
+});
+
+const parseImportSpecifier = value => {
+    let source = String(value || '').trim();
+    const directive = source.match(/^(?:#\s*(?:include|import)|import)\s+/);
+    if (directive) source = source.slice(directive[0].length).trim();
+    const match = source.match(/^<([^<>\r\n]+)>$|^"([^"\r\n]+)"$|^([A-Za-z_][A-Za-z0-9_./-]*)$/);
+    if (!match) throw new Error(`Invalid import/include specifier: ${String(value || '').trim() || '(empty)'}`);
+    return {
+        name: match[1] || match[2] || match[3],
+        delimiter: match[1] ? 'angle' : match[2] ? 'quote' : null
+    };
+};
+
+const formatImportLine = (value, language, {local = false} = {}) => {
+    const {name, delimiter} = parseImportSpecifier(value);
+    const isHeader = /\.(?:h|hpp)$/i.test(name) || /\//.test(name);
+    if (language === 'swift' && !isHeader) {
+        if (!/^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*$/.test(name)) {
+            throw new Error(`Invalid Swift module name: ${name}`);
+        }
+        return `/* CINDER_SWIFT_IMPORT:${name} */`;
+    }
+    const objc = language === 'objc';
+    let header = name;
+    if (!delimiter && !local && Object.prototype.hasOwnProperty.call(IMPORT_HEADER_ALIASES, header)) {
+        header = IMPORT_HEADER_ALIASES[header];
+    } else if (!delimiter && !/\.(?:h|hpp)$/i.test(header)) {
+        header = `${header}.h`;
+    }
+    const useQuotes = local || delimiter === 'quote';
+    return `${objc ? '#import' : '#include'} ${useQuotes ? `"${header}"` : `<${header}>`}`;
+};
+
 const cinderGLCall = (name, args, pad, ctx) => {
     if (ctx.wasm && Object.prototype.hasOwnProperty.call(CINDERGL_WASM_OPS, name)) {
         const op = CINDERGL_WASM_OPS[name];
@@ -544,7 +586,7 @@ export const generateCSourceFromVM = (vm, options = {}) => {
     let mainBody = '';
     const looseStatements = [];
 
-    if (vm && vm.extensionManager && !ctx.wasm) {
+    if (vm && vm.extensionManager && !ctx.wasm && !options.requireExplicitImports) {
         if (vm.extensionManager.isExtensionLoaded('stdio')) includes.add('<stdio.h>');
         if (vm.extensionManager.isExtensionLoaded('stdlib')) includes.add('<stdlib.h>');
         if (vm.extensionManager.isExtensionLoaded('sdl')) includes.add('<SDL2/SDL.h>');
@@ -556,14 +598,17 @@ export const generateCSourceFromVM = (vm, options = {}) => {
         for (const topId of blocks.getScripts()) {
             const top = blocks.getBlock(topId);
             if (!top) continue;
-            if (top.opcode === 'c_include') {
+            if (top.opcode === 'c_import') {
+                const module = getInputValue(blocks, top, 'MODULE', 'stdio.h', ctx).trim();
+                const language = options.language || 'c';
+                // Swift module markers are moved into the generated Swift shell by the Xcode exporter.
+                includes.add(formatImportLine(module, language));
+            } else if (top.opcode === 'c_include') {
                 const header = getInputValue(blocks, top, 'HEADER', 'stdio.h', ctx).trim();
-                const formatted = header.startsWith('<') || header.startsWith('"') ? header : `<${header}>`;
-                includes.add(formatted);
+                includes.add(formatImportLine(header, options.language || 'c'));
             } else if (top.opcode === 'c_include_local') {
                 const header = getInputValue(blocks, top, 'HEADER', '"my.h"', ctx).trim();
-                const formatted = header.startsWith('"') ? header : `"${header.replace(/^"|"$/g, '')}"`;
-                includes.add(formatted);
+                includes.add(formatImportLine(header, options.language || 'c', {local: true}));
             } else if (top.opcode === 'c_define') {
                 preprocessorLines.push(`#define ${getInputValue(blocks, top, 'NAME', 'PI', ctx)} ${getInputValue(blocks, top, 'VALUE', '3.14', ctx)}`);
             } else if (top.opcode === 'c_define_macro') {
@@ -592,13 +637,31 @@ export const generateCSourceFromVM = (vm, options = {}) => {
         }
     }
 
-    const headerSection = Array.from(includes).map(inc => `#include ${inc}`).join('\n');
     const ppSection = preprocessorLines.join('\n');
     const fnSection = functions.join('\n\n');
     const finalMainBody = [mainBody, looseStatements.join('\n')].filter(Boolean).join('\n');
     const mainSection = `int main(void) {\n${finalMainBody}${finalMainBody ? '\n' : ''}${INDENT}return 0;\n}`;
+    const programBody = [ppSection, fnSection, mainSection].filter(Boolean).join('\n\n');
+    if (options.requireExplicitImports && !ctx.wasm) {
+        const requirements = [
+            {header: /stdio\.h/, api: /\b(?:printf|scanf|puts|fgets|fopen|fclose|fprintf|putchar)\s*\(/, name: 'stdio.h'},
+            {header: /stdlib\.h/, api: /\b(?:malloc|free|atoi|atof|rand|srand|abs|exit)\s*\(/, name: 'stdlib.h'},
+            {header: /math\.h/, api: /\b(?:pow|sqrt)\s*\(/, name: 'math.h'},
+            {header: /string\.h/, api: /\b(?:strlen|strcpy)\s*\(/, name: 'string.h'},
+            {header: /(?:SDL2\/)?SDL\.h/, api: /\b(?:SDL_[A-Za-z0-9_]+\s*\(|SDL_(?:Window|Renderer|Rect|InitFlag)\b)/, name: 'SDL.h'},
+            {header: /raylib\.h/, api: /\b(?:InitWindow|BeginDrawing|ClearBackground|Draw[A-Za-z0-9_]*|EndDrawing|CloseWindow|WindowShouldClose)\s*\(/, name: 'raylib.h'},
+            {header: /CinderGL\.h/, api: /\bCinderGL_[A-Za-z0-9_]+\s*\(/, name: 'CinderGL.h'}
+        ];
+        for (const requirement of requirements) {
+            const used = requirement.api.test(programBody);
+            const imported = Array.from(includes).find(include => requirement.header.test(include));
+            if (used && !imported) throw new Error(`The used ${requirement.name} blocks require a matching “import” block.`);
+            if (!used && imported) includes.delete(imported);
+        }
+    }
+    const headerSection = Array.from(includes).map(inc => inc.startsWith('#import ') || inc.startsWith('#include ') || inc.startsWith('/* CINDER_SWIFT_IMPORT:') ? inc : `#include ${inc}`).join('\n');
 
-        return [headerSection, ppSection, fnSection, mainSection]
+        return [headerSection, programBody]
             .filter(Boolean)
             .join('\n\n') + '\n';
     } finally {

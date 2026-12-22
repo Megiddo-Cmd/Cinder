@@ -175,6 +175,7 @@ export default function (vm) {
 
 
     const preprocessorInputs = {
+        c_import: ['MODULE'],
         c_include: ['HEADER'],
         c_include_local: ['HEADER'],
         c_define: ['NAME', 'VALUE'],

@@ -42,3 +42,8 @@ test('CinderGL toolbox blocks appear only when CinderGL is loaded', () => {
     assert.match(loaded, /CinderGL Sprites/);
     assert.match(loaded, /cinder_gl_init/);
 });
+
+test('Cinder toolbox exposes a top-level import block for module declarations', () => {
+    assert.match(makeCinderToolbox('en'), /<block type=\"c_import\"/);
+    assert.match(makeCinderToolbox('ko'), /type=\"c_import\"/);
+});

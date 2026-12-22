@@ -86,15 +86,6 @@ import {
 } from '../../reducers/menus';
 import {setFileHandle} from '../../reducers/tw.js';
 import {normalizeProjectConfig} from '../../lib/cinder-project-format';
-import {XCODE_TARGET_TYPES} from '../../lib/cinder-xcode-export';
-
-const xcodeTargetTypeLabels = {
-    'macos-cli': 'macOS Command-line Tool', 'ios-app': 'iOS App', 'ios-library': 'iOS Static Library',
-    'macos-framework': 'macOS Framework', 'ios-app-clip': 'iOS App Clip', 'ios-widget': 'iOS Widget',
-    'ios-messages': 'iOS Messages Extension', 'ios-game': 'iOS Game', 'ios-ar': 'iOS AR App',
-    'ios-document': 'iOS Document App', 'ios-unit-tests': 'iOS App + Unit Tests', 'macos-unit-tests': 'macOS App + Unit Tests'
-};
-
 import collectMetadata from '../../lib/collect-metadata';
 
 import styles from './menu-bar.css';
@@ -106,8 +97,6 @@ import fileIcon from './icon--file.svg';
 import editIcon from './icon--edit.svg';
 import addonsIcon from './addons.svg';
 import errorIcon from './tw-error.svg';
-import advancedIcon from './tw-advanced.svg';
-
 import cinderLogo from './cinder-logo.svg';
 
 import sharedMessages from '../../lib/shared-messages';
@@ -246,10 +235,7 @@ class MenuBar extends React.Component {
             'handleOpenProjectSettings',
             'handleGraphicsExtensionsChanged',
             'handleProjectConfigChanged',
-            'handleXcodePreferencesChanged',
-            'handleTopbarProjectTypeChange',
-            'handleTopbarXcodeTargetTypeChange',
-            'handleTopbarXcodeLanguageChange'
+            'handleXcodePreferencesChanged'
         ]);
     }
     componentDidMount () {
@@ -274,35 +260,6 @@ class MenuBar extends React.Component {
     }
     handleXcodePreferencesChanged () {
         this.forceUpdate();
-    }
-    handleTopbarProjectTypeChange (event) {
-        const runtime = this.props.vm && this.props.vm.runtime;
-        if (!runtime) return;
-        const current = normalizeProjectConfig(runtime.cinderProjectConfig);
-        const next = normalizeProjectConfig({...current, type: event.target.value});
-        runtime.cinderProjectConfig = next;
-        runtime.emit('CINDER_PROJECT_CONFIG_CHANGED', next);
-    }
-    handleTopbarXcodeTargetTypeChange (event) {
-        const runtime = this.props.vm && this.props.vm.runtime;
-        if (!runtime) return;
-        const current = normalizeProjectConfig(runtime.cinderProjectConfig);
-        const next = normalizeProjectConfig({...current, xcodeTargetType: event.target.value});
-        runtime.cinderProjectConfig = next;
-        runtime.emit('CINDER_PROJECT_CONFIG_CHANGED', next);
-    }
-    handleTopbarXcodeLanguageChange (event) {
-        const runtime = this.props.vm && this.props.vm.runtime;
-        if (!runtime) return;
-        const current = normalizeProjectConfig(runtime.cinderProjectConfig);
-        const projectConfig = normalizeProjectConfig({...current, sourceLanguage: event.target.value});
-        runtime.cinderProjectConfig = projectConfig;
-        runtime.emit('CINDER_PROJECT_CONFIG_CHANGED', projectConfig);
-        runtime.cinderXcodePreferences = {
-            ...(runtime.cinderXcodePreferences || {}),
-            language: event.target.value
-        };
-        runtime.emit('CINDER_XCODE_PREFERENCES_CHANGED', runtime.cinderXcodePreferences);
     }
     handleClickNew () {
         // if the project is dirty, and user owns the project, we will autosave.
@@ -362,6 +319,14 @@ class MenuBar extends React.Component {
     }
     getSourceLanguageLabel () {
         return (this.props.intl.locale || '').toLowerCase().startsWith('ko') ? '소스 언어' : 'Source language';
+    }
+    getHeaderManagerLabel () {
+        const korean = (this.props.intl.locale || '').toLowerCase().startsWith('ko');
+        const language = this.getSourceLanguage();
+        if (language === 'swift') return korean ? 'Swift 모듈 (불러오기 블록)' : 'Swift modules (Import block)';
+        if (language === 'objc') return korean ? 'Objective-C 헤더 (.h, 소스 .m)' : 'Objective-C headers (.h, source .m)';
+        if (language === 'cpp') return korean ? 'C++ 헤더 (.h, .hpp)' : 'C++ headers (.h, .hpp)';
+        return korean ? 'C 헤더 (.h, .hpp)' : 'C headers (.h, .hpp)';
     }
     handleDownloadCSource () {
         this.props.onRequestCloseFile();
@@ -1072,7 +1037,7 @@ class MenuBar extends React.Component {
                                 onClick={this.props.onClickSettingsModal}
                             >
                                 <img
-                                    src={advancedIcon}
+                                    src={cinderLogo}
                                     draggable={false}
                                     width={20}
                                     height={20}
@@ -1086,49 +1051,6 @@ class MenuBar extends React.Component {
                                 </span>
                             </div>
                         )}
-                        {this.props.vm && this.props.vm.runtime ? (
-                            <div className={styles.cinderExportSettings}>
-                                <label>
-                                    <span>{'Project type'}</span>
-                                    <select
-                                        aria-label="Project type"
-                                        value={normalizeProjectConfig(this.props.vm.runtime.cinderProjectConfig).type}
-                                        onChange={this.handleTopbarProjectTypeChange}
-                                    >
-                                        <option value="console">{'Console CLI'}</option>
-                                        <option value="desktop">{'Desktop App'}</option>
-                                        <option value="xcode">{'Xcode Project'}</option>
-                                    </select>
-                                </label>
-                                {normalizeProjectConfig(this.props.vm.runtime.cinderProjectConfig).type === 'xcode' ? (
-                                    <label>
-                                        <span>{'Xcode target type'}</span>
-                                        <select
-                                            aria-label="Xcode target type"
-                                            value={normalizeProjectConfig(this.props.vm.runtime.cinderProjectConfig).xcodeTargetType}
-                                            onChange={this.handleTopbarXcodeTargetTypeChange}
-                                        >
-                                            {XCODE_TARGET_TYPES.map(targetType => (
-                                                <option key={targetType} value={targetType}>{xcodeTargetTypeLabels[targetType] || targetType}</option>
-                                            ))}
-                                        </select>
-                                    </label>
-                                ) : null}
-                                <label>
-                                    <span>{this.getSourceLanguageLabel()}</span>
-                                    <select
-                                        aria-label={this.getSourceLanguageLabel()}
-                                        value={normalizeProjectConfig(this.props.vm.runtime.cinderProjectConfig).sourceLanguage}
-                                        onChange={this.handleTopbarXcodeLanguageChange}
-                                    >
-                                        <option value="c">{'C'}</option>
-                                        <option value="cpp">{'C++'}</option>
-                                        <option value="objc">{'Objective-C'}</option>
-                                        <option value="swift">{'Swift'}</option>
-                                    </select>
-                                </label>
-                            </div>
-                        ) : null}
                         <div
                             className={classNames(styles.menuBarItem, styles.hoverable)}
                             onClick={this.handleDownloadCSource}
@@ -1157,16 +1079,13 @@ class MenuBar extends React.Component {
                             onClick={this.handleOpenHeaderModal}
                         >
                             <span>
-                                <FormattedMessage
-                                    defaultMessage="Headers (.h)"
-                                    description="Open custom C headers manager"
-                                    id="cinder.menuBar.headers"
-                                />
+                                {this.getHeaderManagerLabel()}
                             </span>
                         </div>
                         {this.state.headerModalOpen ? (
                             <CinderHeaderModal
                                 headers={(this.props.vm && this.props.vm.runtime && this.props.vm.runtime.cinderCustomHeaders) || []}
+                                language={this.getSourceLanguage()}
                                 onClose={this.handleCloseHeaderModal}
                                 onSaveHeaders={this.handleSaveCustomHeaders}
                             />

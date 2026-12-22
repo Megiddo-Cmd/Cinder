@@ -64,7 +64,7 @@ export default [
             />
         ),
         tags: ['cinder', 'graphics', 'sdl'],
-        supportedXcodeLanguages: ['c', 'cpp', 'objc'],
+        supportedXcodeLanguages: ['c', 'cpp'],
         featured: true
     },
     {
@@ -86,7 +86,7 @@ export default [
             />
         ),
         tags: ['cinder', 'graphics', 'raylib'],
-        supportedXcodeLanguages: ['c', 'cpp', 'objc'],
+        supportedXcodeLanguages: ['c', 'cpp'],
         featured: true
     },
     {
