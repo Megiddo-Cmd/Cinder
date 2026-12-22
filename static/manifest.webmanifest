@@ -1,7 +1,7 @@
 {
   "short_name": "Cinder",
   "name": "Cinder",
-  "description": "Browser-based block-to-C compiler powered by WebAssembly.",
+  "description": "Browser-based block-based IDE for visual programming, C/C++ export, Xcode projects, and in-browser WebAssembly execution.",
   "icons": [
     {
       "src": "images/192.png",

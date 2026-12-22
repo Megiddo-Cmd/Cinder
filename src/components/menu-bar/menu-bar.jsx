@@ -57,6 +57,7 @@ import {compileCToWasm} from '../../lib/cinder-wasm-compiler';
 import {syncCustomHeadersToVM} from '../../lib/cinder-custom-headers';
 import CinderHeaderModal from '../cinder-header-modal/cinder-header-modal.jsx';
 import CinderExportModal from '../cinder-export-modal/cinder-export-modal.jsx';
+import CinFeModal from '../cinfe-modal/cinfe-modal.jsx';
 import {
     openAboutMenu,
     closeAboutMenu,
@@ -85,6 +86,7 @@ import {
 } from '../../reducers/menus';
 import {setFileHandle} from '../../reducers/tw.js';
 import {normalizeProjectConfig} from '../../lib/cinder-project-format';
+import {XCODE_TARGET_TYPES} from '../../lib/cinder-xcode-export';
 
 import collectMetadata from '../../lib/collect-metadata';
 
@@ -204,7 +206,8 @@ class MenuBar extends React.Component {
         super(props);
         this.state = {
             headerModalOpen: false,
-            exportModalMode: null
+            exportModalMode: null,
+            cinfeModalOpen: false
         };
         this.lastGraphicsEnabled = null;
         bindAll(this, [
@@ -228,6 +231,8 @@ class MenuBar extends React.Component {
             'handleDownloadWasm',
             'handleOpenHeaderModal',
             'handleCloseHeaderModal',
+            'handleOpenCinFeModal',
+            'handleCloseCinFeModal',
             'handleSaveCustomHeaders',
             'handleOpenExportModal',
             'handleCloseExportModal',
@@ -236,6 +241,7 @@ class MenuBar extends React.Component {
             'handleProjectConfigChanged',
             'handleXcodePreferencesChanged',
             'handleTopbarProjectTypeChange',
+            'handleTopbarXcodeTargetTypeChange',
             'handleTopbarXcodeLanguageChange'
         ]);
     }
@@ -270,9 +276,21 @@ class MenuBar extends React.Component {
         runtime.cinderProjectConfig = next;
         runtime.emit('CINDER_PROJECT_CONFIG_CHANGED', next);
     }
+    handleTopbarXcodeTargetTypeChange (event) {
+        const runtime = this.props.vm && this.props.vm.runtime;
+        if (!runtime) return;
+        const current = normalizeProjectConfig(runtime.cinderProjectConfig);
+        const next = normalizeProjectConfig({...current, xcodeTargetType: event.target.value});
+        runtime.cinderProjectConfig = next;
+        runtime.emit('CINDER_PROJECT_CONFIG_CHANGED', next);
+    }
     handleTopbarXcodeLanguageChange (event) {
         const runtime = this.props.vm && this.props.vm.runtime;
         if (!runtime) return;
+        const current = normalizeProjectConfig(runtime.cinderProjectConfig);
+        const projectConfig = normalizeProjectConfig({...current, sourceLanguage: event.target.value});
+        runtime.cinderProjectConfig = projectConfig;
+        runtime.emit('CINDER_PROJECT_CONFIG_CHANGED', projectConfig);
         runtime.cinderXcodePreferences = {
             ...(runtime.cinderXcodePreferences || {}),
             language: event.target.value
@@ -322,12 +340,34 @@ class MenuBar extends React.Component {
         this.props.onClickRestorePoints();
         this.props.onRequestCloseFile();
     }
+    getSourceLanguage () {
+        return normalizeProjectConfig(this.props.vm && this.props.vm.runtime &&
+            this.props.vm.runtime.cinderProjectConfig).sourceLanguage;
+    }
+    getSourceActionLabel () {
+        const language = this.getSourceLanguage();
+        const korean = (this.props.intl.locale || '').toLowerCase().startsWith('ko');
+        if (language === 'swift') return korean ? 'Swift Xcode 프로젝트 내보내기' : 'Export Swift Xcode project';
+        const extension = language === 'cpp' ? 'cpp' : language === 'objc' ? 'm' : 'c';
+        if (language === 'c') return korean ? 'C 코드 다운로드 (.c)' : 'Download C source (.c)';
+        const languageName = language === 'cpp' ? 'C++' : 'Objective-C';
+        return korean ? `${languageName} 호환 코드 다운로드 (.${extension})` : `Download ${languageName}-compatible source (.${extension})`;
+    }
+    getSourceLanguageLabel () {
+        return (this.props.intl.locale || '').toLowerCase().startsWith('ko') ? '소스 언어' : 'Source language';
+    }
     handleDownloadCSource () {
         this.props.onRequestCloseFile();
         if (!this.props.vm) return;
+        const language = this.getSourceLanguage();
+        if (language === 'swift') {
+            this.handleOpenExportModal();
+            return;
+        }
         const cSource = generateCSourceFromVM(this.props.vm);
         const safeName = (this.props.projectTitle || 'main').replace(/[^a-zA-Z0-9_-]/g, '_') || 'main';
-        downloadFile(`${safeName}.c`, cSource, 'text/x-csrc;charset=utf-8');
+        const extension = language === 'cpp' ? 'cpp' : language === 'objc' ? 'm' : 'c';
+        downloadFile(`${safeName}.${extension}`, cSource, 'text/plain;charset=utf-8');
     }
     handleDownloadWasm () {
         this.props.onRequestCloseFile();
@@ -349,6 +389,12 @@ class MenuBar extends React.Component {
     }
     handleCloseHeaderModal () {
         this.setState({headerModalOpen: false});
+    }
+    handleOpenCinFeModal () {
+        this.setState({cinfeModalOpen: true, headerModalOpen: false, exportModalMode: null});
+    }
+    handleCloseCinFeModal () {
+        this.setState({cinfeModalOpen: false});
     }
     handleOpenExportModal () {
         this.setState({exportModalMode: 'export'});
@@ -804,11 +850,7 @@ class MenuBar extends React.Component {
                                     </MenuSection>
                                     <MenuSection>
                                         <MenuItem onClick={this.handleDownloadCSource}>
-                                            <FormattedMessage
-                                                defaultMessage="Download C source (.c)"
-                                                description="Download generated C source code"
-                                                id="cinder.menuBar.downloadC"
-                                            />
+                                            {this.getSourceActionLabel()}
                                         </MenuItem>
                                         <MenuItem onClick={this.handleDownloadWasm}>
                                             <FormattedMessage
@@ -1048,14 +1090,28 @@ class MenuBar extends React.Component {
                                     >
                                         <option value="console">{'Console CLI'}</option>
                                         <option value="desktop">{'Desktop App'}</option>
+                                        <option value="xcode">{'Xcode Project'}</option>
                                     </select>
                                 </label>
+                                {normalizeProjectConfig(this.props.vm.runtime.cinderProjectConfig).type === 'xcode' ? (
+                                    <label>
+                                        <span>{'Xcode target type'}</span>
+                                        <select
+                                            aria-label="Xcode target type"
+                                            value={normalizeProjectConfig(this.props.vm.runtime.cinderProjectConfig).xcodeTargetType}
+                                            onChange={this.handleTopbarXcodeTargetTypeChange}
+                                        >
+                                            {XCODE_TARGET_TYPES.map(targetType => (
+                                                <option key={targetType} value={targetType}>{targetType}</option>
+                                            ))}
+                                        </select>
+                                    </label>
+                                ) : null}
                                 <label>
-                                    <span>{'Xcode language'}</span>
+                                    <span>{this.getSourceLanguageLabel()}</span>
                                     <select
-                                        aria-label="Xcode source language"
-                                        value={(this.props.vm.runtime.cinderXcodePreferences &&
-                                            this.props.vm.runtime.cinderXcodePreferences.language) || 'c'}
+                                        aria-label={this.getSourceLanguageLabel()}
+                                        value={normalizeProjectConfig(this.props.vm.runtime.cinderProjectConfig).sourceLanguage}
                                         onChange={this.handleTopbarXcodeLanguageChange}
                                     >
                                         <option value="c">{'C'}</option>
@@ -1070,13 +1126,7 @@ class MenuBar extends React.Component {
                             className={classNames(styles.menuBarItem, styles.hoverable)}
                             onClick={this.handleDownloadCSource}
                         >
-                            <span>
-                                <FormattedMessage
-                                    defaultMessage="Download .c"
-                                    description="Quick button to download C source"
-                                    id="cinder.menuBar.downloadCShort"
-                                />
-                            </span>
+                            <span>{this.getSourceActionLabel()}</span>
                         </div>
                         <Button
                             className={styles.menuBarButton}
@@ -1086,6 +1136,13 @@ class MenuBar extends React.Component {
                                 defaultMessage="Export"
                                 description="Open Cinder export options"
                                 id="cinder.menuBar.export"
+                            />
+                        </Button>
+                        <Button className={styles.menuBarButton} onClick={this.handleOpenCinFeModal}>
+                            <FormattedMessage
+                                defaultMessage="CinFe"
+                                description="Open the CinFe graphics code transformation workbench"
+                                id="cinder.menuBar.cinfe"
                             />
                         </Button>
                         <div
@@ -1115,6 +1172,9 @@ class MenuBar extends React.Component {
                                 vm={this.props.vm}
                                 onClose={this.handleCloseExportModal}
                             />
+                        ) : null}
+                        {this.state.cinfeModalOpen ? (
+                            <CinFeModal locale={this.props.locale} onClose={this.handleCloseCinFeModal} />
                         ) : null}
                     </div>
 

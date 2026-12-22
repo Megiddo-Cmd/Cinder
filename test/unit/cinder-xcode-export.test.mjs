@@ -33,13 +33,18 @@ const declarations = text => Array.from(text.matchAll(/\b(?:void|int|const\s+uin
     match[1], match[2].trim() === 'void' || !match[2].trim() ? 0 : match[2].split(',').length
 ]).sort(([a], [b]) => a.localeCompare(b));
 
-test('export modal uses the iOS stage simulator instead of an iOS app build', () => {
-    assert.match(exportModalSource, /platform: 'macos'/);
+test('export modal selects among Xcode targets and retains the isolated iOS stage simulator', () => {
+    assert.match(exportModalSource, /targetType,/);
+    assert.match(exportModalSource, /platform: isIOS \? 'ios' : 'macos'/);
+    assert.match(exportModalSource, /XCODE_TARGET_TYPES\.map/);
+    assert.match(exportModalSource, /IOS_DEPLOYMENT_TARGETS : XCODE_DEPLOYMENT_TARGETS/);
+    assert.match(exportModalSource, /config\.type === 'xcode'/);
     assert.match(exportModalSource, /CinderGLExtension\.createPreview\(vm\.runtime\)/);
     assert.match(exportModalSource, /iOS stage simulator|iOS 무대 시뮬레이터/);
     assert.match(exportModalSource, /Write blocks in the existing Cinder editor/);
     assert.match(exportModalSource, /does not create or build an iOS app/);
-    assert.doesNotMatch(exportModalSource, /CinderIOSUIBuilder|Bundle Identifier|Minimum iOS|value="ios"/);
+    assert.match(exportModalSource, /cinder\.export\.targetIosApp/);
+    assert.match(exportModalSource, /cinder\.export\.targetIosLibrary/);
 });
 
 test('Xcode export preserves all four source language modes and includes a real native renderer', () => {
@@ -183,13 +188,13 @@ test('iOS UI-tree text is emitted only as escaped Swift string literals', () => 
     const dangerousText = 'Quote: " slash: \\ newline:\n interpolation: \\(fatalError())';
     const uiTree = {id: 'root', type: 'vstack', children: [{id: 'text', type: 'text', text: dangerousText}]};
     const swiftUI = generateSwiftUILayout(uiTree);
-    assert.ok(swiftUI.includes('Quote: \\\"'));
+    assert.ok(swiftUI.includes('Quote: \\"'));
     assert.ok(swiftUI.includes('slash: \\\\'));
     assert.ok(swiftUI.includes('newline:\\n'));
     assert.ok(swiftUI.includes('interpolation: \\\\(fatalError())'));
     assert.doesNotMatch(swiftUI, /newline:\n interpolation:/);
     const uiKit = generateUIKitLayout(uiTree);
-    assert.ok(uiKit.includes('text = "Quote: \\\"'));
+    assert.ok(uiKit.includes('text = "Quote: \\"'));
     assert.doesNotMatch(uiKit, /fatalError\(\);/);
 });
 

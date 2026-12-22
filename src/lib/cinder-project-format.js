@@ -5,6 +5,8 @@ export const CB1_VERSION = '1.0.0';
 
 export const DEFAULT_PROJECT_CONFIG = Object.freeze({
     type: 'console',
+    xcodeTargetType: 'macos-cli',
+    sourceLanguage: 'c',
     metadata: {
         appName: 'My Cinder App',
         version: '1.0.0.0',
@@ -40,7 +42,11 @@ export const normalizeProjectConfig = config => {
         throw new Error('Invalid project configuration: custom icon exceeds the 5 MB limit.');
     }
     return {
-        type: source.type === 'desktop' ? 'desktop' : 'console',
+        type: ['desktop', 'xcode'].includes(source.type) ? source.type : 'console',
+        xcodeTargetType: ['macos-cli', 'ios-app', 'ios-library', 'macos-framework'].includes(source.xcodeTargetType) ?
+            source.xcodeTargetType : DEFAULT_PROJECT_CONFIG.xcodeTargetType,
+        sourceLanguage: ['c', 'cpp', 'objc', 'swift'].includes(source.sourceLanguage) ?
+            source.sourceLanguage : DEFAULT_PROJECT_CONFIG.sourceLanguage,
         metadata: {
             appName: String(metadata.appName || DEFAULT_PROJECT_CONFIG.metadata.appName).slice(0, 120),
             version,

@@ -337,11 +337,12 @@ export const installCinderCategories = (workspace, vm) => {
     install('CINDER_FUNCTIONS', 'PROCEDURE', functionSpecs, false);
 };
 
-export const makeCinderToolbox = (locale, categoriesXML = []) => {
+export const makeCinderToolbox = (locale, categoriesXML = [], {cinderGLLoaded = false} = {}) => {
     const korean = (locale || 'en').toLowerCase().startsWith('ko');
 
     const baseCategories = cinderCategories
         .map((category, index) => ({category, index}))
+        .filter(({category}) => category.en !== 'CinderGL Sprites' || cinderGLLoaded)
         .filter(({category}) => category.en !== 'I/O')
         .map(({category, index}) => `
         <category name="${korean ? category.name : category.en}" id="cinder_${index}"

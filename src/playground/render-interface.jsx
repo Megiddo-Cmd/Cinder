@@ -56,7 +56,7 @@ const handleClickAddonSettings = addonId => {
 
 const messages = defineMessages({
     defaultTitle: {
-        defaultMessage: 'Block-based C Compiler',
+        defaultMessage: 'Block-Based IDE',
         description: 'Title of Cinder editor and homepage',
         id: 'tw.guiDefaultTitle'
     }
@@ -253,7 +253,7 @@ class Interface extends React.Component {
                             <div className={styles.section}>
                                 <p>
                                     <FormattedMessage
-                                        defaultMessage="{APP_NAME} is a browser-based block-to-C compiler powered by an embedded WebAssembly toolchain. Build C programs visually, manage custom .h headers, and run SDL/raylib graphics directly in your browser."
+                                        defaultMessage="{APP_NAME} is a browser-based block-based IDE for visual programming, C/C++ source and Xcode project export, and CinderGL graphics. Run supported C programs in your browser with the embedded WebAssembly toolchain."
                                         description="Description of Cinder on the homepage"
                                         id="tw.home.description"
                                         values={{

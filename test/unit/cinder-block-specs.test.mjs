@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {installCinderCategories} from '../../src/lib/cinder-block-specs.js';
+import {installCinderCategories, makeCinderToolbox} from '../../src/lib/cinder-block-specs.js';
 
 test('C function toolbox exposes C main and typed function blocks instead of Scratch My Blocks', () => {
     const callbacks = new Map();
@@ -32,4 +32,13 @@ test('C function toolbox exposes C main and typed function blocks instead of Scr
             globalThis.window = originalWindow;
         }
     }
+});
+
+test('CinderGL toolbox blocks appear only when CinderGL is loaded', () => {
+    const unloaded = makeCinderToolbox('en', [], {cinderGLLoaded: false});
+    const loaded = makeCinderToolbox('en', [], {cinderGLLoaded: true});
+
+    assert.doesNotMatch(unloaded, /CinderGL Sprites|cinder_gl_init/);
+    assert.match(loaded, /CinderGL Sprites/);
+    assert.match(loaded, /cinder_gl_init/);
 });

@@ -15,6 +15,58 @@
     box-sizing: border-box;
 }
 
+.ios-simulator {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: radial-gradient(ellipse at center, #303039 0%, #17171c 76%);
+}
+
+.ios-device-frame {
+    position: relative;
+    flex: 0 1 auto;
+    width: auto;
+    height: min(94%, 31rem);
+    max-width: calc(100% - 1.5rem);
+    aspect-ratio: 9 / 19.5;
+    border: 0.28rem solid #424249;
+    border-radius: 2.5rem;
+    background: #09090b;
+    box-shadow: 0 1rem 2.5rem rgba(0, 0, 0, 0.58), 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+
+.ios-device-frame::before {
+    position: absolute;
+    top: 0.55rem;
+    left: 50%;
+    z-index: 1;
+    width: 34%;
+    height: 0.85rem;
+    transform: translateX(-50%);
+    border-radius: 999px;
+    background: #09090b;
+    content: "";
+    pointer-events: none;
+}
+
+.ios-device-screen {
+    position: absolute;
+    inset: 0.42rem;
+    overflow: hidden;
+    border-radius: 2.05rem;
+    background: #ffffff;
+}
+
+.ios-device-screen canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
 .stage-canvas-wrapper {
     position: relative;
     display: flex;

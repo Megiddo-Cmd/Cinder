@@ -654,8 +654,8 @@ const xmlClose = '</xml>';
  * @returns {string} - a ScratchBlocks-style XML document for the contents of the toolbox.
  */
 const makeToolboxXML = function (isInitialSetup, isStage = true, targetId, categoriesXML = [],
-    costumeName = '', backdropName = '', soundName = '', colors = defaultBlockColors, locale = 'en') {
-    if (!isInitialSetup) return makeCinderToolbox(locale, categoriesXML);
+    costumeName = '', backdropName = '', soundName = '', colors = defaultBlockColors, locale = 'en', cinderOptions = {}) {
+    if (!isInitialSetup) return makeCinderToolbox(locale, categoriesXML, cinderOptions);
     isStage = isInitialSetup || isStage;
     const gap = [categorySeparator];
 

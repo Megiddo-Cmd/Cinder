@@ -4,6 +4,7 @@ import defaultsDeep from 'lodash.defaultsdeep';
 import makeToolboxXML from '../lib/make-toolbox-xml';
 import {installCinderCategories} from '../lib/cinder-block-specs';
 import {syncCustomHeadersToVM} from '../lib/cinder-custom-headers';
+import {filterExtensionCategoriesByLanguage} from '../lib/cinder-extension-compatibility';
 import {
     collectVarTypesFromWorkspace,
     formatSpecifierForCType,
@@ -125,6 +126,7 @@ class Blocks extends React.Component {
             'onWorkspaceMetricsChange',
             'handleWorkspaceHeaderParse',
             'handleCustomHeadersChanged',
+            'handleCinderSettingsChanged',
             'setBlocks',
             'setLocale',
             'handleEnableProcedureReturns'
@@ -378,6 +380,9 @@ class Blocks extends React.Component {
         this.props.vm.addListener('BLOCKSINFO_UPDATE', this.handleBlocksInfoUpdate);
         if (this.props.vm.runtime) {
             this.props.vm.runtime.on('CINDER_CUSTOM_HEADERS_CHANGED', this.handleCustomHeadersChanged);
+            this.props.vm.runtime.on('CINDER_PROJECT_CONFIG_CHANGED', this.handleCinderSettingsChanged);
+            this.props.vm.runtime.on('CINDER_XCODE_PREFERENCES_CHANGED', this.handleCinderSettingsChanged);
+            this.props.vm.runtime.on('CINDER_EXTENSIONS_CHANGED', this.handleCinderSettingsChanged);
         }
         this.props.vm.addListener('PERIPHERAL_CONNECTED', this.handleStatusButtonUpdate);
         this.props.vm.addListener('PERIPHERAL_DISCONNECTED', this.handleStatusButtonUpdate);
@@ -397,6 +402,9 @@ class Blocks extends React.Component {
         this.props.vm.removeListener('BLOCKSINFO_UPDATE', this.handleBlocksInfoUpdate);
         if (this.props.vm.runtime) {
             this.props.vm.runtime.removeListener('CINDER_CUSTOM_HEADERS_CHANGED', this.handleCustomHeadersChanged);
+            this.props.vm.runtime.removeListener('CINDER_PROJECT_CONFIG_CHANGED', this.handleCinderSettingsChanged);
+            this.props.vm.runtime.removeListener('CINDER_XCODE_PREFERENCES_CHANGED', this.handleCinderSettingsChanged);
+            this.props.vm.runtime.removeListener('CINDER_EXTENSIONS_CHANGED', this.handleCinderSettingsChanged);
         }
         this.props.vm.removeListener('PERIPHERAL_CONNECTED', this.handleStatusButtonUpdate);
         this.props.vm.removeListener('PERIPHERAL_DISCONNECTED', this.handleStatusButtonUpdate);
@@ -469,12 +477,22 @@ class Blocks extends React.Component {
                 this.props.vm.runtime.getBlocksXML(target),
                 this.props.theme
             );
-            return makeToolboxXML(false, target.isStage, target.id, dynamicBlocksXML,
+            const sourceLanguage = (runtime.cinderProjectConfig && runtime.cinderProjectConfig.sourceLanguage) ||
+                (runtime.cinderXcodePreferences && runtime.cinderXcodePreferences.language) || 'c';
+            const visibleExtensionBlocks = filterExtensionCategoriesByLanguage(
+                dynamicBlocksXML,
+                extensionData,
+                sourceLanguage
+            );
+            const cinderGLLoaded = Boolean(this.props.vm.extensionManager &&
+                this.props.vm.extensionManager.isExtensionLoaded('cindergl'));
+            return makeToolboxXML(false, target.isStage, target.id, visibleExtensionBlocks,
                 targetCostumes[targetCostumes.length - 1].name,
                 stageCostumes[stageCostumes.length - 1].name,
                 targetSounds.length > 0 ? targetSounds[targetSounds.length - 1].name : '',
                 this.props.theme.getBlockColors(),
-                this.props.locale
+                this.props.locale,
+                {sourceLanguage, cinderGLLoaded}
             );
         } catch {
             return null;
@@ -483,6 +501,10 @@ class Blocks extends React.Component {
     handleCustomHeadersChanged (headers) {
         syncCustomHeadersToVM(this.props.vm, headers, this.props.locale);
         this.requestToolboxUpdate();
+    }
+    handleCinderSettingsChanged () {
+        const toolboxXML = this.getToolboxXML();
+        if (toolboxXML) this.props.updateToolboxState(toolboxXML);
     }
     applyAutoFormatForVariableBlock (block) {
         if (!block || !this.workspace) return;

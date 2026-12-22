@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
     CB1_FORMAT,
     CB1_VERSION,
+    normalizeProjectConfig,
     serializeCb1Project,
     parseAndValidateCb1,
     uint8ArrayToBase64,
@@ -46,6 +47,8 @@ test('serializeCb1Project and parseAndValidateCb1 round-trip project and customH
 test('project settings survive CB1 serialization and version validation', () => {
     const config = {
         type: 'desktop',
+        xcodeTargetType: 'macos-cli',
+        sourceLanguage: 'cpp',
         metadata: {
             appName: 'Ember',
             version: '2.3.4.5',
@@ -70,6 +73,28 @@ test('project settings survive CB1 serialization and version validation', () => 
         vm: null,
         projectConfig: {...config, metadata: {...config.metadata, version: '1.2'}}
     }), /four numeric components/);
+});
+
+test('Xcode project kind and target type are normalized and serialized', () => {
+    assert.equal(normalizeProjectConfig().type, 'console');
+    assert.equal(normalizeProjectConfig().xcodeTargetType, 'macos-cli');
+    assert.equal(normalizeProjectConfig().sourceLanguage, 'c');
+    assert.deepEqual(normalizeProjectConfig({type: 'xcode'}), {
+        ...normalizeProjectConfig(),
+        type: 'xcode',
+        xcodeTargetType: 'macos-cli'
+    });
+    const config = normalizeProjectConfig({type: 'xcode', xcodeTargetType: 'ios-library'});
+    assert.equal(config.type, 'xcode');
+    assert.equal(config.xcodeTargetType, 'ios-library');
+    const parsed = parseAndValidateCb1(serializeCb1Project({vm: null, projectConfig: config}));
+    assert.equal(parsed.projectConfig.type, 'xcode');
+    assert.equal(parsed.projectConfig.xcodeTargetType, 'ios-library');
+    assert.equal(parsed.projectConfig.sourceLanguage, 'c');
+    assert.equal(normalizeProjectConfig({sourceLanguage: 'swift'}).sourceLanguage, 'swift');
+    assert.equal(normalizeProjectConfig({sourceLanguage: 'rust'}).sourceLanguage, 'c');
+    assert.equal(normalizeProjectConfig({type: 'invalid', xcodeTargetType: 'watchos-widget'}).type, 'console');
+    assert.equal(normalizeProjectConfig({type: 'xcode', xcodeTargetType: 'watchos-widget'}).xcodeTargetType, 'macos-cli');
 });
 
 test('parseAndValidateCb1 normalizes dictionary-form customHeaders', () => {

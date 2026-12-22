@@ -1,0 +1,264 @@
+@import "../../css/colors.css";
+
+.modal-content {
+    width: min(78rem, calc(100vw - 2rem));
+    max-height: calc(100vh - 2rem);
+    padding: 0;
+    overflow: hidden;
+    color: #24242a;
+}
+
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.8rem 1.1rem;
+    color: #fff;
+    background: #282830;
+}
+
+.header h2 {
+    margin: 0;
+    font-size: 1.05rem;
+}
+
+.close-button {
+    border: 0;
+    padding: 0.1rem 0.35rem;
+    color: #fff;
+    background: transparent;
+    font-size: 1.5rem;
+    cursor: pointer;
+}
+
+.body {
+    max-height: calc(100vh - 5rem);
+    padding: 0.8rem 1.1rem 1rem;
+    overflow: auto;
+}
+
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 0.7rem;
+    margin-bottom: 0.8rem;
+}
+
+.toolbar label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    color: #4c4c56;
+    font-size: 0.78rem;
+}
+
+.toolbar select {
+    min-height: 2rem;
+    padding: 0.3rem 0.5rem;
+    border: 1px solid #b9b9c3;
+    border-radius: 0.3rem;
+    background: #fff;
+    color: #25252c;
+    font: inherit;
+}
+
+.status {
+    margin: 0 0 0.45rem auto;
+    color: #4c4c56;
+    font-size: 0.8rem;
+}
+
+.editor-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(15rem, 0.8fr);
+    grid-template-rows: minmax(15rem, 1fr) minmax(12rem, 0.8fr);
+    gap: 0.8rem;
+    min-height: 31rem;
+}
+
+.code-panel,
+.visual-panel,
+.diagnostics {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding: 0.65rem;
+    border: 1px solid #d2d2d9;
+    border-radius: 0.4rem;
+    background: #fff;
+}
+
+.code-panel > span,
+.visual-panel h3,
+.diagnostics h3 {
+    margin: 0;
+    color: #303038;
+    font-size: 0.83rem;
+    font-weight: 700;
+}
+
+.code-panel textarea {
+    width: 100%;
+    min-height: 0;
+    flex: 1;
+    resize: vertical;
+    padding: 0.65rem;
+    border: 1px solid #e0e0e4;
+    border-radius: 0.3rem;
+    color: #f2f3f4;
+    background: #202027;
+    font: 0.78rem/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+    tab-size: 4;
+}
+
+.code-panel textarea:focus,
+.toolbar select:focus,
+.color-inputs input:focus {
+    outline: 2px solid #ff8a3d;
+    outline-offset: 1px;
+}
+
+.visual-panel {
+    overflow: auto;
+    align-items: stretch;
+    background: #f5f5f8;
+}
+
+.visual-panel > p,
+.diagnostics > p {
+    margin: 0;
+    color: #60606a;
+    font-size: 0.78rem;
+    line-height: 1.45;
+}
+
+.block {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.55rem 0.65rem;
+    border: 1px solid #3e69ba;
+    border-radius: 0.45rem;
+    color: #fff;
+    background: #557fc5;
+    font-size: 0.78rem;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.block span {
+    opacity: 0.9;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.72rem;
+}
+
+.blockpipeline {
+    border-color: #bc591d;
+    background: #db702c;
+}
+
+.blockresource {
+    border-color: #267d61;
+    background: #319c79;
+}
+
+.blockapi-specific {
+    border-color: #7b5ca9;
+    background: #896bb9;
+}
+
+.color-inputs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.color-inputs label {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.72rem;
+}
+
+.color-inputs input {
+    width: 4.2rem;
+    padding: 0.2rem 0.25rem;
+    border: 1px solid rgba(255, 255, 255, 0.65);
+    border-radius: 0.2rem;
+    color: #222;
+    background: #fff;
+    font: inherit;
+}
+
+.diagnostics {
+    overflow: auto;
+    background: #fbfbfc;
+}
+
+.diagnostics ul {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    margin: 0;
+    padding-left: 1.2rem;
+    color: #303038;
+    font: 0.73rem/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.error {
+    color: #a32727;
+}
+
+.warning {
+    color: #825400;
+}
+
+.info {
+    color: #315a89;
+}
+
+.footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 0.8rem;
+}
+
+.footer p {
+    margin: 0;
+    color: #585861;
+    font-size: 0.74rem;
+    line-height: 1.45;
+}
+
+.download-button {
+    flex: 0 0 auto;
+    min-height: 2.15rem;
+    padding: 0.45rem 0.75rem;
+    border: 1px solid #d95f12;
+    border-radius: 0.35rem;
+    color: #fff;
+    background: #ff7a1a;
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+}
+
+.download-button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+@media (max-width: 800px) {
+    .editor-grid {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: 18rem minmax(12rem, auto) 18rem minmax(9rem, auto);
+    }
+
+    .footer {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}

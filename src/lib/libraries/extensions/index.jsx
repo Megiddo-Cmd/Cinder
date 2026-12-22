@@ -42,6 +42,7 @@ export default [
             />
         ),
         tags: ['cinder', 'graphics', 'sprites', 'cindergl'],
+        supportedXcodeLanguages: ['c', 'cpp', 'objc', 'swift'],
         featured: true
     },
     {
@@ -63,6 +64,7 @@ export default [
             />
         ),
         tags: ['cinder', 'graphics', 'sdl'],
+        supportedXcodeLanguages: ['c', 'cpp', 'objc'],
         featured: true
     },
     {
@@ -84,6 +86,7 @@ export default [
             />
         ),
         tags: ['cinder', 'graphics', 'raylib'],
+        supportedXcodeLanguages: ['c', 'cpp', 'objc'],
         featured: true
     },
     {
@@ -105,6 +108,7 @@ export default [
             />
         ),
         tags: ['cinder', 'standard', 'stdio'],
+        supportedXcodeLanguages: ['c', 'cpp', 'objc', 'swift'],
         featured: true
     },
     {
@@ -126,6 +130,7 @@ export default [
             />
         ),
         tags: ['cinder', 'standard', 'stdlib'],
+        supportedXcodeLanguages: ['c', 'cpp', 'objc', 'swift'],
         featured: true
     }
 ];

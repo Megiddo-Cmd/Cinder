@@ -226,6 +226,14 @@ const SBFileUploaderHOC = function (WrappedComponent) {
                                     'CINDER_PROJECT_CONFIG_CHANGED',
                                     parsed.projectConfig
                                 );
+                                this.props.vm.runtime.cinderXcodePreferences = {
+                                    ...(this.props.vm.runtime.cinderXcodePreferences || {}),
+                                    language: parsed.projectConfig.sourceLanguage
+                                };
+                                this.props.vm.runtime.emit(
+                                    'CINDER_XCODE_PREFERENCES_CHANGED',
+                                    this.props.vm.runtime.cinderXcodePreferences
+                                );
                             }
                             const restoreHeaders = () => {
                                 const restoredHeaders = parsed.customHeaders || [];

@@ -1,5 +1,5 @@
 import PropTypes from 'prop-types';
-import React, {useCallback, useState} from 'react';
+import React, {useCallback, useEffect, useState} from 'react';
 import classNames from 'classnames';
 import {FormattedMessage} from 'react-intl';
 import VM from 'scratch-vm';
@@ -9,8 +9,10 @@ import {STAGE_DISPLAY_SIZES} from '../../lib/layout-constants.js';
 import StageHeader from '../../containers/stage-header.jsx';
 import Stage from '../../containers/stage.jsx';
 import Loader from '../loader/loader.jsx';
+import IOSStageSimulator from './ios-stage-simulator.jsx';
 import {useCinderGraphicsFrame} from '../../lib/use-cinder-graphics';
 import {DEFAULT_STAGE_DISPLAY} from '../../lib/cinder-stage-management';
+import {isIOSAppProjectConfig} from '../../lib/cinder-ios-stage-preview';
 import emberMascot from '../../lib/default-project/cinder-ember.svg';
 
 import styles from './stage-wrapper.css';
@@ -29,6 +31,22 @@ const StageWrapperComponent = function (props) {
     const hasGraphicsFrame = useCinderGraphicsFrame(vm);
     const [displaySettings, setDisplaySettings] = useState(DEFAULT_STAGE_DISPLAY);
     const [graphicsSize, setGraphicsSize] = useState(null);
+    const runtime = vm.runtime;
+    const [projectConfigState, setProjectConfigState] = useState(() => ({
+        runtime,
+        config: runtime.cinderProjectConfig
+    }));
+    useEffect(() => {
+        const handleProjectConfigChanged = config => {
+            setProjectConfigState({runtime, config: config || runtime.cinderProjectConfig});
+        };
+        runtime.on('CINDER_PROJECT_CONFIG_CHANGED', handleProjectConfigChanged);
+        handleProjectConfigChanged(runtime.cinderProjectConfig);
+        return () => runtime.removeListener('CINDER_PROJECT_CONFIG_CHANGED', handleProjectConfigChanged);
+    }, [runtime]);
+    const projectConfig = projectConfigState.runtime === runtime ?
+        projectConfigState.config : runtime.cinderProjectConfig;
+    const isIOSSimulator = isIOSAppProjectConfig(projectConfig);
     const onGraphicsSizeChange = useCallback(size => {
         setGraphicsSize(previous => (previous && size && previous.width === size.width &&
             previous.height === size.height ? previous : size));
@@ -58,7 +76,9 @@ const StageWrapperComponent = function (props) {
                 />
             </Box>
             <Box className={styles.stageCanvasWrapper}>
-                {isRendererSupported ? (
+                {isIOSSimulator ? (
+                    <IOSStageSimulator vm={vm} />
+                ) : isRendererSupported ? (
                     <Stage
                         displaySettings={displaySettings}
                         graphicsSize={hasGraphicsFrame ? graphicsSize : null}
@@ -67,7 +87,7 @@ const StageWrapperComponent = function (props) {
                         onGraphicsSizeChange={onGraphicsSizeChange}
                     />
                 ) : null}
-                {!graphicsEnabled ? (
+                {!isIOSSimulator && !graphicsEnabled ? (
                     <div className={styles.graphicsUnavailable}>
                         <FormattedMessage
                             defaultMessage="Graphics unavailable — load a graphics extension from the Extensions tab."
@@ -76,7 +96,7 @@ const StageWrapperComponent = function (props) {
                         />
                     </div>
                 ) : null}
-                {graphicsEnabled && !hasGraphicsFrame && !isRendererSupported ? (
+                {!isIOSSimulator && graphicsEnabled && !hasGraphicsFrame && !isRendererSupported ? (
                     <div className={styles.graphicsPlaceholder}>
                         <img
                             alt=""
