@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {buildXcodeProjectFiles, XCODE_TARGET_TYPES} from '../../src/lib/cinder-xcode-export.js';
+import {XCODE_SPECIAL_TARGET_TYPES} from '../../src/lib/cinder-xcode-special-templates.js';
 
 const source = '#include "CinderGL.h"\nint main(void) { CinderGL_Init(); return 0; }\n';
 const filesFor = (targetType, extra = {}) => buildXcodeProjectFiles({
@@ -9,7 +10,8 @@ const filesFor = (targetType, extra = {}) => buildXcodeProjectFiles({
 const project = files => files['CinderKit.xcodeproj/project.pbxproj'];
 
 test('the explicit target-type API lists supported target forms and keeps the CLI default', () => {
-    assert.deepEqual(XCODE_TARGET_TYPES, ['macos-cli', 'ios-app', 'ios-library', 'macos-framework']);
+    assert.deepEqual(XCODE_TARGET_TYPES.slice(0, 4), ['macos-cli', 'ios-app', 'ios-library', 'macos-framework']);
+    assert.deepEqual(XCODE_TARGET_TYPES.slice(4), XCODE_SPECIAL_TARGET_TYPES);
     const implicit = buildXcodeProjectFiles({appName: 'CinderKit', cSource: source});
     const explicit = filesFor('macos-cli');
     for (const files of [implicit, explicit]) {
@@ -23,6 +25,10 @@ test('the explicit target-type API lists supported target forms and keeps the CL
         assert.match(files['main.c'], /int main\(void\)/);
     }
     assert.match(filesFor('macos-cli')['README_XCODE.md'], /Target type: macos-cli/);
+    for (const targetType of XCODE_SPECIAL_TARGET_TYPES) {
+        const special = buildXcodeProjectFiles({appName: 'CinderKit', productName: 'CinderKit', targetType});
+        assert.ok(special['CinderKit.xcodeproj/project.pbxproj'], `${targetType} routes through the normal export API`);
+    }
     assert.throws(() => filesFor('watchos-widget'), /Unsupported Xcode target type/);
 });
 

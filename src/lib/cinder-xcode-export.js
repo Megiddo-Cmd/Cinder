@@ -1,6 +1,7 @@
 import JSZip from '@turbowarp/jszip';
 import {nativeHeader, nativeRenderer} from './cinder-native-renderer.js';
 import {createDefaultIOSUITree, generateSwiftUILayout, generateUIKitLayout} from './cinder-ios-ui-tree.js';
+import {buildXcodeSpecialTemplateFiles, XCODE_SPECIAL_TARGET_TYPES} from './cinder-xcode-special-templates.js';
 
 export const XCODE_LANGUAGE_MODES = Object.freeze({
     c: {label: 'C', extension: 'c', fileType: 'sourcecode.c.c'},
@@ -8,12 +9,15 @@ export const XCODE_LANGUAGE_MODES = Object.freeze({
     objc: {label: 'Objective-C', extension: 'm', fileType: 'sourcecode.c.objc'},
     swift: {label: 'Swift', extension: 'swift', fileType: 'sourcecode.swift'}
 });
+export {XCODE_SPECIAL_TARGET_TYPES};
 export const XCODE_DEPLOYMENT_TARGETS = Object.freeze(['12.0', '13.0', '14.0', '15.0', '26.0']);
 export const IOS_DEPLOYMENT_TARGETS = Object.freeze(['16.0', '17.0', '18.0', '26.0']);
 export const IOS_UI_FRAMEWORKS = Object.freeze(['swiftui', 'uikit']);
 export const IOS_SWIFT_IMPORTS = Object.freeze(['Foundation', 'Combine', 'CoreLocation', 'MapKit', 'AVFoundation']);
 export const XCODE_ARCHITECTURES = Object.freeze({arm64: 'arm64', x86_64: 'x86_64', universal: 'arm64 x86_64'});
-export const XCODE_TARGET_TYPES = Object.freeze(['macos-cli', 'ios-app', 'ios-library', 'macos-framework']);
+export const XCODE_TARGET_TYPES = Object.freeze([
+    'macos-cli', 'ios-app', 'ios-library', 'macos-framework', ...XCODE_SPECIAL_TARGET_TYPES
+]);
 
 const cleanName = value => String(value || 'CinderProject').normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9_-]+/g, '_')
@@ -98,6 +102,19 @@ export const buildXcodeProjectFiles = ({appName, productName = appName, bundleId
     const resolvedTargetType = targetType === undefined ? (platform === 'ios' ? 'ios-app' : 'macos-cli') : targetType;
     if (!XCODE_TARGET_TYPES.includes(resolvedTargetType)) throw new Error(`Unsupported Xcode target type: ${resolvedTargetType}`);
     if (!IOS_UI_FRAMEWORKS.includes(iosUIFramework)) throw new Error(`Unsupported iOS UI framework: ${iosUIFramework}`);
+    if (XCODE_SPECIAL_TARGET_TYPES.includes(resolvedTargetType)) {
+        const files = buildXcodeSpecialTemplateFiles({
+            appName, productName, bundleIdentifier, targetType: resolvedTargetType, cSource
+        });
+        const seenHeaders = new Set(['CinderGL.h', 'CinderGL-Bridging-Header.h', 'CinderGenerated.c', 'CinderGLNative.c']);
+        customHeaders.forEach(header => {
+            const filename = safeHeaderName(header.filename);
+            if (seenHeaders.has(filename)) throw new Error(`Duplicate Xcode header filename: ${filename}`);
+            seenHeaders.add(filename);
+            files[filename] = String(header.content || '');
+        });
+        return files;
+    }
     const name = cleanName(productName || appName), mode = XCODE_LANGUAGE_MODES[language];
     const isIOS = resolvedTargetType === 'ios-app' || resolvedTargetType === 'ios-library';
     const isApp = resolvedTargetType === 'ios-app';

@@ -20,3 +20,7 @@ These notes preserve official-source facts used to shape Cinder's Xcode export w
 - App, library, framework, and command-line outputs can be represented as individual native target product types.
 - App Clip, Widget, Messages, and test templates require multi-target project structures, host/extension dependencies, platform-specific metadata, and in some cases entitlements; they should not be represented as mere labels mapped to an ordinary app target.
 - This Linux sandbox has no `xcodebuild`; generated projects can be checked structurally and with available C/compiler tests, but actual Xcode 26 build/simulator validation requires macOS with Xcode 26 installed.
+
+## Generated special-template subset
+
+The exporter now generates project-file scaffolds for iOS App Clip (host app plus clip), Widget (host app plus extension), Messages (host app plus extension), Game, AR, Document, iOS app plus unit tests, and macOS app plus unit tests. These are wired to the exporter and project settings, and unit tests check target/product IDs, dependencies, embedding phases, schemes, metadata files, and generated Cinder entrypoint inclusion. The export UI explicitly labels these as scaffolds: no Apple SDK build, simulator run, signing, or Xcode 26 validation has been performed in this Linux environment. This subset is not an exhaustive implementation of every Xcode 26 template, and no other special template is advertised.

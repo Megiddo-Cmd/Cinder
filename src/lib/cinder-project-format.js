@@ -43,7 +43,7 @@ export const normalizeProjectConfig = config => {
     }
     return {
         type: ['desktop', 'xcode'].includes(source.type) ? source.type : 'console',
-        xcodeTargetType: ['macos-cli', 'ios-app', 'ios-library', 'macos-framework'].includes(source.xcodeTargetType) ?
+        xcodeTargetType: ['macos-cli', 'ios-app', 'ios-library', 'macos-framework', 'ios-app-clip', 'ios-widget', 'ios-messages', 'ios-game', 'ios-ar', 'ios-document', 'ios-unit-tests', 'macos-unit-tests'].includes(source.xcodeTargetType) ?
             source.xcodeTargetType : DEFAULT_PROJECT_CONFIG.xcodeTargetType,
         sourceLanguage: ['c', 'cpp', 'objc', 'swift'].includes(source.sourceLanguage) ?
             source.sourceLanguage : DEFAULT_PROJECT_CONFIG.sourceLanguage,

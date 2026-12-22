@@ -90,6 +90,9 @@ test('Xcode project kind and target type are normalized and serialized', () => {
     const parsed = parseAndValidateCb1(serializeCb1Project({vm: null, projectConfig: config}));
     assert.equal(parsed.projectConfig.type, 'xcode');
     assert.equal(parsed.projectConfig.xcodeTargetType, 'ios-library');
+    const special = normalizeProjectConfig({type: 'xcode', xcodeTargetType: 'ios-widget'});
+    assert.equal(special.xcodeTargetType, 'ios-widget');
+    assert.equal(parseAndValidateCb1(serializeCb1Project({vm: null, projectConfig: special})).projectConfig.xcodeTargetType, 'ios-widget');
     assert.equal(parsed.projectConfig.sourceLanguage, 'c');
     assert.equal(normalizeProjectConfig({sourceLanguage: 'swift'}).sourceLanguage, 'swift');
     assert.equal(normalizeProjectConfig({sourceLanguage: 'rust'}).sourceLanguage, 'c');

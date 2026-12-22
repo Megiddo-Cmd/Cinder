@@ -21,6 +21,7 @@ import {
     XCODE_ARCHITECTURES,
     XCODE_DEPLOYMENT_TARGETS,
     XCODE_LANGUAGE_MODES,
+    XCODE_SPECIAL_TARGET_TYPES,
     XCODE_TARGET_TYPES,
     IOS_DEPLOYMENT_TARGETS
 } from '../../lib/cinder-xcode-export';
@@ -66,8 +67,21 @@ const xcodeTargetTypeMessages = defineMessages({
         defaultMessage: 'macOS Framework',
         description: 'Xcode macOS framework target type',
         id: 'cinder.export.targetMacosFramework'
-    }
+    },
+    'ios-app-clip': {defaultMessage: 'iOS App Clip (host app + clip)', description: 'Xcode App Clip multi-target template', id: 'cinder.export.targetAppClip'},
+    'ios-widget': {defaultMessage: 'iOS Widget (host app + extension)', description: 'Xcode Widget extension template', id: 'cinder.export.targetWidget'},
+    'ios-messages': {defaultMessage: 'iOS Messages (host app + extension)', description: 'Xcode Messages extension template', id: 'cinder.export.targetMessages'},
+    'ios-game': {defaultMessage: 'iOS Game App', description: 'Xcode SpriteKit game starter', id: 'cinder.export.targetGame'},
+    'ios-ar': {defaultMessage: 'iOS AR App', description: 'Xcode ARKit and RealityKit starter', id: 'cinder.export.targetAR'},
+    'ios-document': {defaultMessage: 'iOS Document App', description: 'Xcode document-based app starter', id: 'cinder.export.targetDocument'},
+    'ios-unit-tests': {defaultMessage: 'iOS App + Unit Tests', description: 'Xcode iOS host app and unit-test target', id: 'cinder.export.targetIosTests'},
+    'macos-unit-tests': {defaultMessage: 'macOS App + Unit Tests', description: 'Xcode macOS host app and unit-test target', id: 'cinder.export.targetMacosTests'}
 });
+
+const IOS_XCODE_TARGET_TYPES = new Set([
+    'ios-app', 'ios-library', 'ios-app-clip', 'ios-widget', 'ios-messages', 'ios-game', 'ios-ar', 'ios-document', 'ios-unit-tests'
+]);
+const isIOSXcodeTargetType = targetType => IOS_XCODE_TARGET_TYPES.has(targetType);
 
 const dialogMessages = defineMessages({
     exportTitle: {
@@ -416,7 +430,7 @@ const CinderExportModal = ({intl, locale, onClose, projectTitle, settingsOnly, v
         try {
             const appName = sanitizeAppName(config.metadata.appName || projectTitle);
             const targetType = config.xcodeTargetType;
-            const isIOS = targetType === 'ios-app' || targetType === 'ios-library';
+            const isIOS = isIOSXcodeTargetType(targetType);
             const archive = await createXcodeProjectArchive({
                 appName,
                 productName: xcodeProductName,
@@ -450,12 +464,12 @@ const CinderExportModal = ({intl, locale, onClose, projectTitle, settingsOnly, v
 
     const handleChooseXcodeTargetType = targetType => {
         applyConfig({...config, xcodeTargetType: targetType});
-        if ((targetType === 'ios-app' || targetType === 'ios-library') && !IOS_DEPLOYMENT_TARGETS.includes(xcodeIOSDeploymentTarget)) {
+        if (isIOSXcodeTargetType(targetType) && !IOS_DEPLOYMENT_TARGETS.includes(xcodeIOSDeploymentTarget)) {
             setXcodeIOSDeploymentTarget(IOS_DEPLOYMENT_TARGETS[0]);
         }
     };
 
-    const isIOSXcodeTarget = config.xcodeTargetType === 'ios-app' || config.xcodeTargetType === 'ios-library';
+    const isIOSXcodeTarget = isIOSXcodeTargetType(config.xcodeTargetType);
 
     return (
         <Modal
@@ -596,6 +610,11 @@ const CinderExportModal = ({intl, locale, onClose, projectTitle, settingsOnly, v
                                         </button>
                                     </div>
                                     <p className={styles.note}>{'Code signing is disabled by default; no team, identity, or notarization is configured. For external distribution, configure signing and notarization separately. Build with Xcode on macOS.'}</p>
+                                    {XCODE_SPECIAL_TARGET_TYPES.includes(config.xcodeTargetType) ? (
+                                        <p className={styles.note}>{locale && locale.toLowerCase().startsWith('ko') ?
+                                            '특수 템플릿은 프로젝트·타깃·메타데이터 scaffold입니다. 구조 단위 테스트만 통과했으며, Apple SDK를 사용한 Xcode 빌드·시뮬레이터 검증은 아직 되지 않았습니다.' :
+                                            'Special templates are project/target/metadata scaffolds. Structural unit tests pass, but no Xcode build or simulator validation with Apple SDKs has been performed.'}</p>
+                                    ) : null}
                                 </React.Fragment>
                             ) : null}
                             <div className={styles.iosPreviewSection}>

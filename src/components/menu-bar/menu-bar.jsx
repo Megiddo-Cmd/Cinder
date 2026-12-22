@@ -88,6 +88,13 @@ import {setFileHandle} from '../../reducers/tw.js';
 import {normalizeProjectConfig} from '../../lib/cinder-project-format';
 import {XCODE_TARGET_TYPES} from '../../lib/cinder-xcode-export';
 
+const xcodeTargetTypeLabels = {
+    'macos-cli': 'macOS Command-line Tool', 'ios-app': 'iOS App', 'ios-library': 'iOS Static Library',
+    'macos-framework': 'macOS Framework', 'ios-app-clip': 'iOS App Clip', 'ios-widget': 'iOS Widget',
+    'ios-messages': 'iOS Messages Extension', 'ios-game': 'iOS Game', 'ios-ar': 'iOS AR App',
+    'ios-document': 'iOS Document App', 'ios-unit-tests': 'iOS App + Unit Tests', 'macos-unit-tests': 'macOS App + Unit Tests'
+};
+
 import collectMetadata from '../../lib/collect-metadata';
 
 import styles from './menu-bar.css';
@@ -1102,7 +1109,7 @@ class MenuBar extends React.Component {
                                             onChange={this.handleTopbarXcodeTargetTypeChange}
                                         >
                                             {XCODE_TARGET_TYPES.map(targetType => (
-                                                <option key={targetType} value={targetType}>{targetType}</option>
+                                                <option key={targetType} value={targetType}>{xcodeTargetTypeLabels[targetType] || targetType}</option>
                                             ))}
                                         </select>
                                     </label>
