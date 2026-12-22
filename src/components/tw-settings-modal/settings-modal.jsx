@@ -436,6 +436,16 @@ const SettingsModalComponent = props => (
                     id="tw.settingsModal.featured"
                 />
             </Header>
+            {props.sourceLanguage ? (
+                <div className={styles.setting}>
+                    <label htmlFor="cinder-advanced-source-language">
+                        {props.intl.locale && props.intl.locale.toLowerCase().startsWith('ko') ? 'Cinder 소스 언어' : 'Cinder source language'}
+                    </label>
+                    <select id="cinder-advanced-source-language" value={props.sourceLanguage} onChange={props.onSourceLanguageChange}>
+                        {Object.entries(props.sourceLanguageModes).map(([value, mode]) => <option key={value} value={value}>{mode.label}</option>)}
+                    </select>
+                </div>
+            ) : null}
             <CustomFPS
                 framerate={props.framerate}
                 onChange={props.onFramerateChange}
@@ -517,7 +527,10 @@ SettingsModalComponent.propTypes = {
     warpTimer: PropTypes.bool,
     onWarpTimerChange: PropTypes.func,
     disableCompiler: PropTypes.bool,
-    onDisableCompilerChange: PropTypes.func
+    onDisableCompilerChange: PropTypes.func,
+    sourceLanguage: PropTypes.string,
+    sourceLanguageModes: PropTypes.objectOf(PropTypes.shape({label: PropTypes.string})),
+    onSourceLanguageChange: PropTypes.func
 };
 
 export default injectIntl(SettingsModalComponent);

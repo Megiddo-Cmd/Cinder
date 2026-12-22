@@ -1052,7 +1052,7 @@ class MenuBar extends React.Component {
                             </div>
                         )}
                         <div
-                            className={classNames(styles.menuBarItem, styles.hoverable)}
+                            className={classNames(styles.menuBarItem, styles.hoverable, styles.cinderSourceAction)}
                             onClick={this.handleDownloadCSource}
                         >
                             <span>{this.getSourceActionLabel()}</span>
@@ -1185,7 +1185,7 @@ class MenuBar extends React.Component {
                         ) : []))}
                     </div>
                     {/* tw: add a feedback button */}
-                    <div className={styles.menuBarItem}>
+                    <div className={classNames(styles.menuBarItem, styles.compactHide)}>
                         <a
                             className={styles.feedbackLink}
                             href={ISSUES_URL}

@@ -5,6 +5,7 @@ import makeToolboxXML from '../lib/make-toolbox-xml';
 import {installCinderCategories} from '../lib/cinder-block-specs';
 import {syncCustomHeadersToVM} from '../lib/cinder-custom-headers';
 import {filterExtensionCategoriesByLanguage} from '../lib/cinder-extension-compatibility';
+import {getCinderLiveSyntaxDiagnostic} from '../lib/cinder-live-syntax';
 import {
     collectVarTypesFromWorkspace,
     formatSpecifierForCType,
@@ -42,6 +43,7 @@ import {
 import {activateCustomProcedures, deactivateCustomProcedures} from '../reducers/custom-procedures';
 import {setConnectionModalExtensionId} from '../reducers/connection-modal';
 import {updateMetrics} from '../reducers/workspace-metrics';
+import {setCinderLiveSyntaxError} from '../reducers/tw';
 import {isTimeTravel2020} from '../reducers/time-travel';
 
 import {
@@ -125,6 +127,7 @@ class Blocks extends React.Component {
             'onWorkspaceUpdate',
             'onWorkspaceMetricsChange',
             'handleWorkspaceHeaderParse',
+            'runWorkspaceSyntaxCheck',
             'handleCustomHeadersChanged',
             'handleCinderSettingsChanged',
             'setBlocks',
@@ -139,6 +142,7 @@ class Blocks extends React.Component {
             prompt: null
         };
         this.onTargetsUpdate = debounce(this.onTargetsUpdate, 100);
+        this.onWorkspaceSyntaxCheck = debounce(this.runWorkspaceSyntaxCheck, 350);
         this.toolboxUpdateQueue = [];
     }
     componentDidMount () {
@@ -388,6 +392,7 @@ class Blocks extends React.Component {
         this.props.vm.addListener('PERIPHERAL_DISCONNECTED', this.handleStatusButtonUpdate);
     }
     detachVM () {
+        this.onWorkspaceSyntaxCheck.cancel();
         this.workspace.removeChangeListener(this.props.vm.blockListener);
         this.workspace.removeChangeListener(this.handleWorkspaceHeaderParse);
         this.props.vm.removeListener('SCRIPT_GLOW_ON', this.onScriptGlowOn);
@@ -548,6 +553,7 @@ class Blocks extends React.Component {
         const {CREATE, CHANGE, DELETE, MOVE, FINISHED_LOADING} = this.ScratchBlocks.Events;
         if (event.type === CREATE || event.type === CHANGE || event.type === DELETE ||
             event.type === MOVE || event.type === FINISHED_LOADING) {
+            this.onWorkspaceSyntaxCheck();
             if (this.workspace && (event.type === MOVE || event.type === CHANGE || event.type === CREATE)) {
                 const parentId = event.newParentId || event.blockId;
                 const block = parentId && this.workspace.getBlockById(parentId);
@@ -556,6 +562,13 @@ class Blocks extends React.Component {
                 }
             }
         }
+    }
+    runWorkspaceSyntaxCheck () {
+        if (!this.props.vm || !this.props.setCinderLiveSyntaxError) return;
+        const message = getCinderLiveSyntaxDiagnostic(this.props.vm);
+        const target = this.props.vm.editingTarget;
+        const sprite = target && typeof target.getName === 'function' ? target.getName() : 'Cinder';
+        this.props.setCinderLiveSyntaxError(message ? {sprite, error: message} : null);
     }
     onWorkspaceUpdate (data) {
         // When we change sprites, update the toolbox to have the new sprite's blocks
@@ -933,7 +946,8 @@ const mapDispatchToProps = dispatch => ({
     },
     updateMetrics: metrics => {
         dispatch(updateMetrics(metrics));
-    }
+    },
+    setCinderLiveSyntaxError: error => dispatch(setCinderLiveSyntaxError(error))
 });
 
 export default injectIntl(errorBoundaryHOC('Blocks')(

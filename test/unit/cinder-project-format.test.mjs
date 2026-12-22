@@ -49,6 +49,13 @@ test('project settings survive CB1 serialization and version validation', () => 
         type: 'desktop',
         xcodeTargetType: 'macos-cli',
         sourceLanguage: 'cpp',
+        xcodeSettings: {
+            productName: 'CinderKit',
+            deploymentTarget: '14.0',
+            iosDeploymentTarget: '17.0',
+            architecture: 'arm64',
+            iosUIFramework: 'uikit'
+        },
         metadata: {
             appName: 'Ember',
             version: '2.3.4.5',

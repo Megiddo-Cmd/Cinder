@@ -6,6 +6,8 @@ import {connect} from 'react-redux';
 import {closeSettingsModal} from '../reducers/modals';
 import SettingsModalComponent from '../components/tw-settings-modal/settings-modal.jsx';
 import {defaultStageSize} from '../reducers/custom-stage-size';
+import {normalizeProjectConfig} from '../lib/cinder-project-format';
+import {XCODE_LANGUAGE_MODES} from '../lib/cinder-xcode-export';
 
 const messages = defineMessages({
     newFramerate: {
@@ -30,7 +32,8 @@ class UsernameModal extends React.Component {
             'handleStageWidthChange',
             'handleStageHeightChange',
             'handleDisableCompilerChange',
-            'handleStoreProjectOptions'
+            'handleStoreProjectOptions',
+            'handleSourceLanguageChange'
         ]);
     }
     handleFramerateChange (e) {
@@ -84,6 +87,17 @@ class UsernameModal extends React.Component {
     handleStoreProjectOptions () {
         this.props.vm.storeProjectOptions();
     }
+    handleSourceLanguageChange (event) {
+        const config = normalizeProjectConfig(this.props.vm.runtime.cinderProjectConfig);
+        const next = normalizeProjectConfig({...config, sourceLanguage: event.target.value});
+        this.props.vm.runtime.cinderProjectConfig = next;
+        this.props.vm.runtime.emit('CINDER_PROJECT_CONFIG_CHANGED', next);
+        this.props.vm.runtime.cinderXcodePreferences = {
+            ...(this.props.vm.runtime.cinderXcodePreferences || {}),
+            language: next.sourceLanguage
+        };
+        this.props.vm.runtime.emit('CINDER_XCODE_PREFERENCES_CHANGED', this.props.vm.runtime.cinderXcodePreferences);
+    }
     render () {
         const {
             onClose,
@@ -111,6 +125,9 @@ class UsernameModal extends React.Component {
                     this.props.customStageSize.height !== defaultStageSize.height
                 }
                 onStoreProjectOptions={this.handleStoreProjectOptions}
+                sourceLanguage={this.props.sourceLanguage}
+                onSourceLanguageChange={this.handleSourceLanguageChange}
+                sourceLanguageModes={XCODE_LANGUAGE_MODES}
                 {...props}
             />
         );
@@ -143,7 +160,8 @@ UsernameModal.propTypes = {
         width: PropTypes.number,
         height: PropTypes.number
     }),
-    disableCompiler: PropTypes.bool
+    disableCompiler: PropTypes.bool,
+    sourceLanguage: PropTypes.string
 };
 
 const mapStateToProps = state => ({
@@ -157,7 +175,11 @@ const mapStateToProps = state => ({
     removeLimits: !state.scratchGui.tw.runtimeOptions.miscLimits,
     warpTimer: state.scratchGui.tw.compilerOptions.warpTimer,
     customStageSize: state.scratchGui.customStageSize,
-    disableCompiler: !state.scratchGui.tw.compilerOptions.enabled
+    disableCompiler: !state.scratchGui.tw.compilerOptions.enabled,
+    sourceLanguage: state.scratchGui.vm && state.scratchGui.vm.runtime &&
+        state.scratchGui.vm.runtime.cinderProjectConfig &&
+        state.scratchGui.vm.runtime.cinderProjectConfig.type === 'xcode' ?
+        normalizeProjectConfig(state.scratchGui.vm.runtime.cinderProjectConfig).sourceLanguage : null
 });
 
 const mapDispatchToProps = dispatch => ({

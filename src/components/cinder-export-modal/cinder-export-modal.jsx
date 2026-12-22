@@ -211,11 +211,12 @@ const CinderExportModal = ({intl, locale, onClose, projectTitle, settingsOnly, v
     const [xcodeLanguage, setXcodeLanguage] = useState(() =>
         normalizeProjectConfig(vm.runtime.cinderProjectConfig).sourceLanguage || 'c'
     );
-    const [xcodeDeploymentTarget, setXcodeDeploymentTarget] = useState('13.0');
-    const [xcodeIOSDeploymentTarget, setXcodeIOSDeploymentTarget] = useState('16.0');
-    const [xcodeArchitecture, setXcodeArchitecture] = useState('universal');
-    const [xcodeIOSUIFramework, setXcodeIOSUIFramework] = useState('swiftui');
-    const [xcodeProductName, setXcodeProductName] = useState(() => sanitizeAppName(config.metadata.appName || projectTitle || 'CinderApp'));
+    const xcodeSettings = config.xcodeSettings;
+    const xcodeDeploymentTarget = xcodeSettings.deploymentTarget;
+    const xcodeIOSDeploymentTarget = xcodeSettings.iosDeploymentTarget;
+    const xcodeArchitecture = xcodeSettings.architecture;
+    const xcodeIOSUIFramework = xcodeSettings.iosUIFramework;
+    const xcodeProductName = xcodeSettings.productName || sanitizeAppName(config.metadata.appName || projectTitle || 'CinderApp');
     useEffect(() => {
         const recommendDesktop = () => {
             if (!vm.runtime.cinderGraphicsEnabled) return;
@@ -435,12 +436,7 @@ const CinderExportModal = ({intl, locale, onClose, projectTitle, settingsOnly, v
 
     const handleChooseXcodeTargetType = targetType => {
         applyConfig({...config, xcodeTargetType: targetType});
-        if (isIOSXcodeTargetType(targetType) && !IOS_DEPLOYMENT_TARGETS.includes(xcodeIOSDeploymentTarget)) {
-            setXcodeIOSDeploymentTarget(IOS_DEPLOYMENT_TARGETS[0]);
-        }
     };
-
-    const isIOSXcodeTarget = isIOSXcodeTargetType(config.xcodeTargetType);
 
     return (
         <Modal
@@ -475,10 +471,28 @@ const CinderExportModal = ({intl, locale, onClose, projectTitle, settingsOnly, v
                         <select id="cinder-settings-language" value={xcodeLanguage} onChange={event => updateXcodeLanguage(event.target.value)}>
                             {Object.entries(XCODE_LANGUAGE_MODES).map(([value, mode]) => <option key={value} value={value}>{mode.label}</option>)}
                         </select>
+                        <label htmlFor="cinder-settings-product-name">{'Product name'}</label>
+                        <input id="cinder-settings-product-name" maxLength="70" value={xcodeSettings.productName} onChange={event => updateSection('xcodeSettings', 'productName', event.target.value)} />
+                        {isIOSXcodeTargetType(config.xcodeTargetType) ? <React.Fragment>
+                            <label htmlFor="cinder-settings-ios-ui">{'iOS UI framework'}</label>
+                            <select id="cinder-settings-ios-ui" value={xcodeIOSUIFramework} onChange={event => updateSection('xcodeSettings', 'iosUIFramework', event.target.value)}>
+                                {IOS_UI_FRAMEWORKS.map(framework => <option key={framework} value={framework}>{framework === 'swiftui' ? 'SwiftUI' : 'UIKit'}</option>)}
+                            </select>
+                        </React.Fragment> : null}
+                        <label htmlFor="cinder-settings-deployment">{isIOSXcodeTargetType(config.xcodeTargetType) ? 'Minimum iOS' : 'Minimum macOS'}</label>
+                        <select id="cinder-settings-deployment" value={isIOSXcodeTargetType(config.xcodeTargetType) ? xcodeIOSDeploymentTarget : xcodeDeploymentTarget} onChange={event => updateSection('xcodeSettings', isIOSXcodeTargetType(config.xcodeTargetType) ? 'iosDeploymentTarget' : 'deploymentTarget', event.target.value)}>
+                            {(isIOSXcodeTargetType(config.xcodeTargetType) ? IOS_DEPLOYMENT_TARGETS : XCODE_DEPLOYMENT_TARGETS).map(version => <option key={version} value={version}>{version}</option>)}
+                        </select>
+                        {!isIOSXcodeTargetType(config.xcodeTargetType) ? <React.Fragment>
+                            <label htmlFor="cinder-settings-architecture"><FormattedMessage defaultMessage="Architecture" description="Xcode architecture setting" id="cinder.export.xcodeArchitecture" /></label>
+                            <select id="cinder-settings-architecture" value={xcodeArchitecture} onChange={event => updateSection('xcodeSettings', 'architecture', event.target.value)}>
+                                {Object.entries(XCODE_ARCHITECTURES).map(([value, label]) => <option key={value} value={value}>{value === 'universal' ? 'Universal (arm64 + x86_64)' : label}</option>)}
+                            </select>
+                        </React.Fragment> : null}
                     </div> : null}
                 </section> : null}
 
-                {config.type === 'desktop' ? (
+                {settingsOnly && config.type === 'desktop' ? (
                     <section className={styles.section}>
                         <h3><FormattedMessage defaultMessage="App details" description="Desktop app metadata section" id="cinder.export.appDetails" /></h3>
                         <div className={styles.fields}>
@@ -536,6 +550,12 @@ const CinderExportModal = ({intl, locale, onClose, projectTitle, settingsOnly, v
                                 </label>
                             </div>
                         ) : null}
+                        {vm.runtime.cinderGraphicsEnabled ? (
+                            <label className={styles.checkboxLabel}>
+                                <input checked={config.hideConsole} type="checkbox" onChange={event => applyConfig({...config, hideConsole: event.target.checked})} />
+                                <FormattedMessage defaultMessage="Hide console window (-mwindows)" description="Hide the console window when launching a graphical Windows app" id="cinder.export.hideConsole" />
+                            </label>
+                        ) : null}
                     </section>
                 ) : null}
 
@@ -551,49 +571,6 @@ const CinderExportModal = ({intl, locale, onClose, projectTitle, settingsOnly, v
                                 <React.Fragment>
                                     <h3><FormattedMessage defaultMessage="Xcode project" description="Xcode project export section" id="cinder.export.xcodeTitle" /></h3>
                                     <div className={styles.xcodeControls}>
-                                        <label htmlFor="cinder-xcode-target-type">{'Target type'}</label>
-                                        <select id="cinder-xcode-target-type" value={config.xcodeTargetType} onChange={event => handleChooseXcodeTargetType(event.target.value)}>
-                                            {XCODE_TARGET_TYPES.map(targetType => (
-                                                <option key={targetType} value={targetType}><FormattedMessage {...xcodeTargetTypeMessages[targetType]} /></option>
-                                            ))}
-                                        </select>
-                                        <label htmlFor="cinder-xcode-product-name">{'Product name'}</label>
-                                        <input id="cinder-xcode-product-name" value={xcodeProductName} maxLength="70" onChange={event => setXcodeProductName(event.target.value)} />
-                                        <label htmlFor="cinder-xcode-language"><FormattedMessage defaultMessage="Source language" description="Xcode export source language" id="cinder.export.xcodeLanguage" /></label>
-                                        <select id="cinder-xcode-language" value={xcodeLanguage} onChange={event => updateXcodeLanguage(event.target.value)}>
-                                            {Object.entries(XCODE_LANGUAGE_MODES).map(([value, mode]) => (
-                                                <option key={value} value={value}>{mode.label}</option>
-                                            ))}
-                                        </select>
-                                        {isIOSXcodeTarget ? (
-                                            <React.Fragment>
-                                                <label htmlFor="cinder-xcode-ios-ui">{'iOS UI framework'}</label>
-                                                <select id="cinder-xcode-ios-ui" value={xcodeIOSUIFramework} onChange={event => setXcodeIOSUIFramework(event.target.value)}>
-                                                    {IOS_UI_FRAMEWORKS.map(framework => <option key={framework} value={framework}>{framework === 'swiftui' ? 'SwiftUI' : 'UIKit'}</option>)}
-                                                </select>
-                                            </React.Fragment>
-                                        ) : null}
-                                        <label htmlFor="cinder-xcode-deployment">{isIOSXcodeTarget ?
-                                            <FormattedMessage defaultMessage="Minimum iOS" description="Xcode minimum iOS deployment target" id="cinder.export.minimumIos" /> :
-                                            <FormattedMessage defaultMessage="Minimum macOS" description="Xcode minimum macOS deployment target" id="cinder.export.xcodeDeployment" />}</label>
-                                        <select id="cinder-xcode-deployment" value={isIOSXcodeTarget ? xcodeIOSDeploymentTarget : xcodeDeploymentTarget} onChange={event => {
-                                            if (isIOSXcodeTarget) setXcodeIOSDeploymentTarget(event.target.value);
-                                            else setXcodeDeploymentTarget(event.target.value);
-                                        }}>
-                                            {(isIOSXcodeTarget ? IOS_DEPLOYMENT_TARGETS : XCODE_DEPLOYMENT_TARGETS).map(version => (
-                                                <option key={version} value={version}>{`${isIOSXcodeTarget ? 'iOS' : 'macOS'} ${version}`}</option>
-                                            ))}
-                                        </select>
-                                        {!isIOSXcodeTarget ? (
-                                            <React.Fragment>
-                                                <label htmlFor="cinder-xcode-architecture"><FormattedMessage defaultMessage="Architecture" description="Xcode architecture target" id="cinder.export.xcodeArchitecture" /></label>
-                                                <select id="cinder-xcode-architecture" value={xcodeArchitecture} onChange={event => setXcodeArchitecture(event.target.value)}>
-                                                    {Object.entries(XCODE_ARCHITECTURES).map(([value, label]) => (
-                                                        <option key={value} value={value}>{value === 'universal' ? 'Universal (arm64 + x86_64)' : label}</option>
-                                                    ))}
-                                                </select>
-                                            </React.Fragment>
-                                        ) : null}
                                         <button className={styles.secondaryButton} disabled={busy} type="button" onClick={handleDownloadXcodeProject}>
                                             <FormattedMessage defaultMessage="Download Xcode project (.xcodeproj ZIP)" description="Download an Xcode project archive" id="cinder.export.xcodeDownload" />
                                         </button>
@@ -609,15 +586,7 @@ const CinderExportModal = ({intl, locale, onClose, projectTitle, settingsOnly, v
                         </section>
                         <section className={styles.section}>
                             <h3><FormattedMessage defaultMessage="Desktop builds" description="Desktop build targets" id="cinder.export.desktopBuilds" /></h3>
-                            {vm.runtime.cinderGraphicsEnabled ? (
-                                <label className={styles.checkboxLabel}>
-                                    <input checked={config.hideConsole} type="checkbox" onChange={event => applyConfig({
-                                        ...config,
-                                        hideConsole: event.target.checked
-                                    })} />
-                                    <FormattedMessage defaultMessage="Hide console window (-mwindows)" description="Hide the console window when launching a graphical Windows app" id="cinder.export.hideConsole" />
-                                </label>
-                            ) : <p className={styles.note}><FormattedMessage defaultMessage="Console window enabled for CLI projects." description="Console subsystem hint for CLI builds" id="cinder.export.consoleEnabled" /></p>}
+                            {!vm.runtime.cinderGraphicsEnabled ? <p className={styles.note}><FormattedMessage defaultMessage="Console window enabled for CLI projects." description="Console subsystem hint for CLI builds" id="cinder.export.consoleEnabled" /></p> : null}
                             <div className={styles.targetRow}>
                                 <button className={styles.primaryButton} disabled={busy} type="button" onClick={handleWindowsBuild}>
                                     {busy ? (

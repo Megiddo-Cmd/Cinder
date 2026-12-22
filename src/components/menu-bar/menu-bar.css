@@ -255,6 +255,13 @@
     }
 }
 
+@media only screen and (max-width: 960px) {
+    .cinder-source-action,
+    .compact-hide {
+        display: none;
+    }
+}
+
 .menu-item-link {
     color: inherit;
     text-decoration: none;
