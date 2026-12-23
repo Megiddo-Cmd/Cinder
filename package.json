@@ -1,7 +1,7 @@
 {
   "name": "cinder",
   "version": "1.0.0",
-  "description": "Cinder - Browser-based block-to-C compiler powered by WebAssembly",
+  "description": "Cinder - Browser-based block-based IDE for visual programming, C/C++ export, Xcode projects, and in-browser WebAssembly execution",
   "author": "Massachusetts Institute of Technology",
   "license": "GPL-3.0",
   "homepage": "https://github.com/LLK/scratch-gui#readme",

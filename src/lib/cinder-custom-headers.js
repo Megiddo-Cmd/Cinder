@@ -15,6 +15,7 @@ export const parseCustomHeaderSafe = (filename, content) => {
         structs: [],
         error: null
     };
+    if (!/\.(h|hpp)$/i.test(result.filename)) return result;
     try {
         const cleaned = stripComments(result.content);
         const typedefStructRegex = /typedef\s+struct(?:\s+[A-Za-z_][A-Za-z0-9_]*)?\s*\{[\s\S]*?\}\s*([A-Za-z_][A-Za-z0-9_]*)\s*;/g;
@@ -101,11 +102,12 @@ export const syncCustomHeadersToVM = (vm, headers = [], locale = 'en') => {
         vm.extensionManager.unloadExtension(CUSTOM_EXT_ID);
     }
 
-    if (normalized.length === 0) {
+    const headerFiles = normalized.filter(h => /\.(h|hpp)$/i.test(h.filename));
+    if (headerFiles.length === 0) {
         return;
     }
 
-    const parsedHeaders = normalized.map(h => parseCustomHeaderSafe(h.filename, h.content));
+    const parsedHeaders = headerFiles.map(h => parseCustomHeaderSafe(h.filename, h.content));
     const symbolMap = vm.runtime.cinderCustomHeaderSymbols;
 
     class CinderCustomHeadersExtension {

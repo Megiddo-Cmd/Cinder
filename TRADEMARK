@@ -1,1 +1,13 @@
 The Scratch trademarks, including the Scratch name, logo, the Scratch Cat, Gobo, Pico, Nano, Tera and Giga graphics (the "Marks"), are property of the Massachusetts Institute of Technology (MIT). Marks may not be used to endorse or promote products derived from this software without specific prior written permission.
+
+The paragraph above is the original upstream trademark notice and is retained verbatim. It is not a statement that Cinder owns or is licensed to use the Marks.
+
+TurboWarp and Scratch names, logos, and other identifying marks belong to their respective owners. The software licenses do not by themselves grant permission to use those marks to endorse or promote Cinder.
+
+Cinder is an independent project. It is not affiliated with, endorsed by, or sponsored by TurboWarp, Scratch, the Scratch Foundation, or MIT. References to these projects in license notices, source comments, dependency names, and credits identify the origins of resources used by Cinder; they are not product branding or claims of endorsement.
+
+Cinder-branded replacement icons and the Cinder default sprite are identified separately in THIRD_PARTY_NOTICES.md. Replacing visible branding does not remove the obligation to preserve third-party copyrights, license texts, attribution, or source-availability notices.
+
+Cinder source: https://github.com/Megiddo-Cmd/Cinder
+Third-party notices: THIRD_PARTY_NOTICES.md
+Browser notices: licenses.html and licenses/

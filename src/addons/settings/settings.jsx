@@ -36,7 +36,8 @@ import TWFancyCheckbox from '../../components/tw-fancy-checkbox/checkbox.jsx';
 import styles from './settings.css';
 import {detectTheme} from '../../lib/themes/themePersistance.js';
 import {applyGuiColors} from '../../lib/themes/guiHelpers.js';
-import {APP_NAME} from '../../lib/brand.js';
+import {APP_NAME, ISSUES_URL} from '../../lib/brand.js';
+import {brandUiMessage, brandUiMessages} from '../../lib/cinder-branding.js';
 import '../../lib/normalize.css';
 
 
@@ -53,6 +54,14 @@ if (locale !== 'en') {
     if (messages) {
         Object.assign(settingsTranslations, messages);
     }
+}
+
+brandUiMessages(settingsTranslations);
+brandUiMessages(addonTranslations);
+settingsTranslations.addonFeedback = locale.startsWith('ko') ? '문의하기' : 'Contact us';
+for (const manifest of Object.values(importedAddons)) {
+    manifest.name = brandUiMessage(manifest.name);
+    manifest.description = brandUiMessage(manifest.description);
 }
 
 document.title = `${settingsTranslations.title} - ${APP_NAME}`;
@@ -1099,7 +1108,7 @@ class AddonSettingsComponent extends React.Component {
                             />
                         </div>
                         <a
-                            href="https://scratch.mit.edu/users/GarboMuffin/#comments"
+                            href={ISSUES_URL}
                             target="_blank"
                             rel="noreferrer"
                             className={styles.feedbackButtonOuter}

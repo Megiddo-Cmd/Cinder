@@ -1,10 +1,20 @@
 import {generateCSourceFromVM} from './cinder-c-generator';
+import {IOS_DEPLOYMENT_TARGETS, IOS_UI_FRAMEWORKS, XCODE_ARCHITECTURES, XCODE_DEPLOYMENT_TARGETS} from './cinder-xcode-export';
 
 export const CB1_FORMAT = 'cb1';
 export const CB1_VERSION = '1.0.0';
 
 export const DEFAULT_PROJECT_CONFIG = Object.freeze({
     type: 'console',
+    xcodeTargetType: 'macos-cli',
+    sourceLanguage: 'c',
+    xcodeSettings: {
+        productName: '',
+        deploymentTarget: '13.0',
+        iosDeploymentTarget: '16.0',
+        architecture: 'universal',
+        iosUIFramework: 'swiftui'
+    },
     metadata: {
         appName: 'My Cinder App',
         version: '1.0.0.0',
@@ -31,6 +41,7 @@ export const normalizeProjectConfig = config => {
     const metadata = source.metadata && typeof source.metadata === 'object' ? source.metadata : {};
     const icon = source.icon && typeof source.icon === 'object' ? source.icon : {};
     const installer = source.installer && typeof source.installer === 'object' ? source.installer : {};
+    const xcodeSettings = source.xcodeSettings && typeof source.xcodeSettings === 'object' ? source.xcodeSettings : {};
     const version = typeof metadata.version === 'string' ? metadata.version : DEFAULT_PROJECT_CONFIG.metadata.version;
     if (!/^\d+\.\d+\.\d+\.\d+$/.test(version)) {
         throw new Error('Invalid project configuration: version must use four numeric components.');
@@ -40,7 +51,18 @@ export const normalizeProjectConfig = config => {
         throw new Error('Invalid project configuration: custom icon exceeds the 5 MB limit.');
     }
     return {
-        type: source.type === 'desktop' ? 'desktop' : 'console',
+        type: ['desktop', 'xcode'].includes(source.type) ? source.type : 'console',
+        xcodeTargetType: ['macos-cli', 'ios-app', 'ios-library', 'macos-framework', 'ios-app-clip', 'ios-widget', 'ios-messages', 'ios-game', 'ios-ar', 'ios-document', 'ios-unit-tests', 'macos-unit-tests'].includes(source.xcodeTargetType) ?
+            source.xcodeTargetType : DEFAULT_PROJECT_CONFIG.xcodeTargetType,
+        sourceLanguage: ['c', 'cpp', 'objc', 'swift'].includes(source.sourceLanguage) ?
+            source.sourceLanguage : DEFAULT_PROJECT_CONFIG.sourceLanguage,
+        xcodeSettings: {
+            productName: String(xcodeSettings.productName || '').slice(0, 70),
+            deploymentTarget: XCODE_DEPLOYMENT_TARGETS.includes(xcodeSettings.deploymentTarget) ? xcodeSettings.deploymentTarget : DEFAULT_PROJECT_CONFIG.xcodeSettings.deploymentTarget,
+            iosDeploymentTarget: IOS_DEPLOYMENT_TARGETS.includes(xcodeSettings.iosDeploymentTarget) ? xcodeSettings.iosDeploymentTarget : DEFAULT_PROJECT_CONFIG.xcodeSettings.iosDeploymentTarget,
+            architecture: Object.prototype.hasOwnProperty.call(XCODE_ARCHITECTURES, xcodeSettings.architecture) ? xcodeSettings.architecture : DEFAULT_PROJECT_CONFIG.xcodeSettings.architecture,
+            iosUIFramework: IOS_UI_FRAMEWORKS.includes(xcodeSettings.iosUIFramework) ? xcodeSettings.iosUIFramework : DEFAULT_PROJECT_CONFIG.xcodeSettings.iosUIFramework
+        },
         metadata: {
             appName: String(metadata.appName || DEFAULT_PROJECT_CONFIG.metadata.appName).slice(0, 120),
             version,

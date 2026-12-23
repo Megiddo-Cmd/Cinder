@@ -4,7 +4,6 @@ import classNames from 'classnames';
 import VM from 'scratch-vm';
 import {FormattedMessage, defineMessages, injectIntl, intlShape} from 'react-intl';
 import DragConstants from '../../lib/drag-constants';
-import {ComingSoonTooltip} from '../coming-soon/coming-soon.jsx';
 import SpriteSelectorItem from '../../containers/sprite-selector-item.jsx';
 import CinderConsole from '../cinder-console/cinder-console.jsx';
 import styles from './backpack.css';
@@ -51,7 +50,6 @@ const Backpack = ({
     dragOver,
     error,
     expanded,
-    graphicsEnabled,
     hasUnreadConsole,
     intl,
     loading,
@@ -68,7 +66,7 @@ const Backpack = ({
     onMouseLeave,
     onMore
 }) => {
-    const showConsolePanel = graphicsEnabled && activePanel === 'console';
+    const showConsolePanel = activePanel === 'console';
     const handleConsoleTabClick = () => {
         if (onSelectPanel) {
             onSelectPanel('console');
@@ -82,8 +80,7 @@ const Backpack = ({
 
     return (
         <div className={styles.backpackContainer}>
-            {graphicsEnabled ? (
-                <div className={styles.backpackHeaderTabs}>
+            <div className={styles.backpackHeaderTabs}>
                     <button
                         className={classNames(styles.backpackTab, {
                             [styles.backpackTabActive]: activePanel === 'console',
@@ -118,32 +115,7 @@ const Backpack = ({
                             />
                         </button>
                     ) : null}
-                </div>
-            ) : (
-                <div
-                    className={styles.backpackHeader}
-                    onClick={onToggle}
-                >
-                    {onToggle ? (
-                        <FormattedMessage
-                            defaultMessage="Backpack"
-                            description="Button to open the backpack"
-                            id="gui.backpack.header"
-                        />
-                    ) : (
-                        <ComingSoonTooltip
-                            place="top"
-                            tooltipId="backpack-tooltip"
-                        >
-                            <FormattedMessage
-                                defaultMessage="Backpack"
-                                description="Button to open the backpack"
-                                id="gui.backpack.header"
-                            />
-                        </ComingSoonTooltip>
-                    )}
-                </div>
-            )}
+            </div>
             {expanded ? (
                 showConsolePanel && vm ? (
                     <div

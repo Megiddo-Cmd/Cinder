@@ -66,6 +66,24 @@
     gap: 0.65rem;
 }
 
+.xcode-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55rem;
+    font-size: 0.84rem;
+}
+
+.xcode-controls select {
+    min-height: 2.2rem;
+    padding: 0.4rem 0.6rem;
+    border: 1px solid #b9b9c3;
+    border-radius: 0.35rem;
+    color: #303038;
+    background: #fff;
+    font: inherit;
+}
+
 .type-choices label,
 .checkbox-label {
     display: inline-flex;
@@ -193,6 +211,154 @@
     margin-top: 0.6rem;
     color: #9e2d20;
     font-size: 0.82rem;
+}
+
+.xcode-controls input {
+    min-width: 11rem;
+    min-height: 2.1rem;
+    padding: 0.4rem 0.55rem;
+    border: 1px solid #b9b9c3;
+    border-radius: 0.35rem;
+    font: inherit;
+}
+
+.ios-preview-section {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.6rem;
+    margin-top: 1rem;
+}
+
+.ios-simulator-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55rem;
+    font-size: 0.84rem;
+}
+
+.ios-simulator-controls select {
+    min-height: 2.2rem;
+    padding: 0.4rem 0.6rem;
+    border: 1px solid #b9b9c3;
+    border-radius: 0.35rem;
+    color: #303038;
+    background: #fff;
+    font: inherit;
+}
+
+.ios-glass-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.ios-glass-toggle input {
+    accent-color: #6b70c8;
+}
+
+.ios-device {
+    width: min(24rem, 100%);
+    max-height: min(72vh, 48rem);
+    aspect-ratio: 9 / 19.5;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 0.65rem solid #25252b;
+    border-radius: 2rem;
+    color: #25252b;
+    background: #fff;
+    box-shadow: 0 0.6rem 1.5rem #17172035;
+}
+
+.ios-tablet {
+    width: min(34rem, 100%);
+    aspect-ratio: 3 / 4;
+    border-radius: 1.7rem;
+}
+
+.ios-status-bar,
+.ios-simulator-header {
+    padding: 0.65rem 0.8rem;
+    font-size: 0.7rem;
+}
+
+.ios-status-bar {
+    display: flex;
+    justify-content: space-between;
+    font-weight: 700;
+}
+
+.ios-simulator-header {
+    border-bottom: 1px solid #ececf0;
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+.ios-device-glass {
+    background:
+        radial-gradient(ellipse at 16% 18%, rgba(255, 197, 126, 0.88), transparent 43%),
+        radial-gradient(ellipse at 82% 32%, rgba(129, 153, 255, 0.8), transparent 45%),
+        radial-gradient(ellipse at 48% 92%, rgba(221, 135, 220, 0.78), transparent 48%),
+        linear-gradient(145deg, #d8eaff, #f2dff2 54%, #fff1dc);
+}
+
+.ios-device-glass .ios-status-bar,
+.ios-device-glass .ios-simulator-header {
+    background: rgba(255, 255, 255, 0.26);
+    -webkit-backdrop-filter: blur(12px) saturate(1.4);
+    backdrop-filter: blur(12px) saturate(1.4);
+}
+
+.ios-stage {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+    margin: 0.65rem;
+    overflow: hidden;
+    border-radius: 0.75rem;
+    background: #f5f7fa;
+    text-align: center;
+}
+
+.ios-device-glass .ios-stage {
+    border: 1px solid rgba(255, 255, 255, 0.68);
+    background: rgba(255, 255, 255, 0.28);
+    -webkit-backdrop-filter: blur(12px) saturate(1.4);
+    backdrop-filter: blur(12px) saturate(1.4);
+}
+
+.ios-stage span {
+    padding: 0.75rem;
+    font-size: 0.65rem;
+    color: #6b6b75;
+}
+
+.ios-cinder-gl-canvas {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    background: #fff;
+}
+
+.ios-cinder-gl-canvas canvas {
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: contain;
+}
+
+.ios-stage-tablet {
+    border: 1px solid #e1e1e6;
 }
 
 @media (max-width: 640px) {

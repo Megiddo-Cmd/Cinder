@@ -35,6 +35,60 @@
     border: $stage-full-screen-border-width solid $ui-black-transparent;
 }
 
+.coordinate-grid {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.grid-line,
+.grid-axis {
+    position: absolute;
+    display: block;
+    width: 1px;
+    height: 1px;
+    background: rgba(30, 93, 137, 0.28);
+}
+
+.grid-line[style*="left"] {
+    top: 0;
+    bottom: 0;
+    height: 100%;
+}
+
+.grid-line[style*="top"] {
+    left: 0;
+    right: 0;
+    width: 100%;
+}
+
+.grid-axis[style*="left"] {
+    top: 0;
+    bottom: 0;
+    height: 100%;
+    background: rgba(210, 78, 45, 0.78);
+}
+
+.grid-axis[style*="top"] {
+    left: 0;
+    right: 0;
+    width: 100%;
+    background: rgba(210, 78, 45, 0.78);
+}
+
+.grid-origin {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0.35rem;
+    height: 0.35rem;
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    border-radius: 50%;
+    background: rgba(210, 78, 45, 0.9);
+    transform: translate(-50%, -50%);
+}
+
 .with-color-picker {
     cursor: none;
     z-index: $z-index-stage-with-color-picker;

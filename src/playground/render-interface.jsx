@@ -32,7 +32,6 @@ import '../lib/tw-fix-history-api';
 import GUI from './render-gui.jsx';
 import MenuBar from '../components/menu-bar/menu-bar.jsx';
 import ProjectInput from '../components/tw-project-input/project-input.jsx';
-import FeaturedProjects from '../components/tw-featured-projects/featured-projects.jsx';
 import Description from '../components/tw-description/description.jsx';
 import BrowserModal from '../components/browser-modal/browser-modal.jsx';
 import CloudVariableBadge from '../containers/tw-cloud-variable-badge.jsx';
@@ -42,7 +41,7 @@ import AddonChannels from '../addons/channels';
 import {loadServiceWorker} from './load-service-worker';
 import runAddons from '../addons/entry';
 import InvalidEmbed from '../components/tw-invalid-embed/invalid-embed.jsx';
-import {APP_NAME} from '../lib/brand.js';
+import {APP_NAME, ISSUES_URL} from '../lib/brand.js';
 
 import styles from './interface.css';
 
@@ -57,7 +56,7 @@ const handleClickAddonSettings = addonId => {
 
 const messages = defineMessages({
     defaultTitle: {
-        defaultMessage: 'Block-based C Compiler',
+        defaultMessage: 'Block-Based IDE',
         description: 'Title of Cinder editor and homepage',
         id: 'tw.guiDefaultTitle'
     }
@@ -133,14 +132,14 @@ const Footer = () => (
                     </a>
                 </div>
                 <div className={styles.footerSection}>
-                    <a href="https://scratch.mit.edu/users/GarboMuffin/#comments">
+                    <a href={ISSUES_URL} target="_blank" rel="noopener noreferrer">
                         <FormattedMessage
-                            defaultMessage="Feedback & Bugs"
+                            defaultMessage="Contact us"
                             description="Link to feedback/bugs page"
-                            id="tw.feedback"
+                            id="cinder.contact"
                         />
                     </a>
-                    <a href="credits.html">
+                    <a href="licenses.html">
                         <FormattedMessage
                             defaultMessage="Open Source Licenses"
                             description="Link to open source credits and licenses"
@@ -254,7 +253,7 @@ class Interface extends React.Component {
                             <div className={styles.section}>
                                 <p>
                                     <FormattedMessage
-                                        defaultMessage="{APP_NAME} is a browser-based block-to-C compiler powered by an embedded WebAssembly toolchain. Build C programs visually, manage custom .h headers, and run SDL/raylib graphics directly in your browser."
+                                        defaultMessage="{APP_NAME} is a browser-based block-based IDE for visual programming, C/C++ source and Xcode project export, and CinderGL graphics. Run supported C programs in your browser with the embedded WebAssembly toolchain."
                                         description="Description of Cinder on the homepage"
                                         id="tw.home.description"
                                         values={{
@@ -262,9 +261,6 @@ class Interface extends React.Component {
                                         }}
                                     />
                                 </p>
-                            </div>
-                            <div className={styles.section}>
-                                <FeaturedProjects studio="27205657" />
                             </div>
                         </React.Fragment>
                     ) : null}

@@ -64,8 +64,8 @@ class Backpack extends React.Component {
             itemsPerPage: 20,
             moreToLoad: false,
             loading: false,
-            expanded: false,
-            activePanel: props.graphicsEnabled ? 'console' : 'backpack',
+            expanded: true,
+            activePanel: 'console',
             consoleHeight: 220,
             hasUnreadConsole: false,
             contents: []
@@ -86,25 +86,6 @@ class Backpack extends React.Component {
         this.props.vm.addListener('BLOCK_DRAG_UPDATE', this.handleBlockDragUpdate);
         if (this.props.vm.runtime) {
             this.props.vm.runtime.on('CINDER_CONSOLE_WRITE', this.handleConsoleWrite);
-        }
-    }
-    componentDidUpdate (prevProps) {
-        if (!prevProps.graphicsEnabled && this.props.graphicsEnabled) {
-            const wasExpanded = this.state.expanded;
-            this.setState({
-                activePanel: 'console',
-                expanded: false
-            }, () => {
-                if (wasExpanded) {
-                    window.dispatchEvent(new Event('resize'));
-                }
-            });
-        } else if (prevProps.graphicsEnabled && !this.props.graphicsEnabled) {
-            this.setState(prevState => ({
-                activePanel: 'backpack',
-                expanded: prevState.activePanel === 'console' ? false : prevState.expanded,
-                hasUnreadConsole: false
-            }));
         }
     }
     componentWillUnmount () {

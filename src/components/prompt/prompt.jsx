@@ -47,8 +47,10 @@ const Packager = () => (
         target="_blank"
         rel="noopener noreferrer"
     >
-        {/* Should not be translated */}
-        {'TurboWarp Packager'}
+        <FormattedMessage
+            defaultMessage="external project packager"
+            id="cinder.externalPackager"
+        />
     </a>
 );
 
@@ -162,7 +164,7 @@ const PromptComponent = props => (
                     ) : (
                         <FormattedMessage
                             defaultMessage="Although you can create cloud variables, they won't work unless this project is uploaded to Scratch or converted using a tool like the {packager}."
-                            description="Reminder that cloud variables may not work when the editor is open. {packager} is replaced with a link to open the TurboWarp Packager, always English."
+                            description="Reminder about cloud variables with a link to an external project packager."
                             values={{
                                 packager: <Packager />
                             }}

@@ -15,6 +15,16 @@
     left: 0;
 }
 
+.stage-header-wrapper.console-mode {
+    position: relative;
+    top: auto;
+    right: auto;
+    left: auto;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
 .stage-header-wrapper-overlay {
     position: fixed;
     background-color: $fullscreen-accent;
@@ -36,6 +46,60 @@
     height: $stage-menu-height;
     padding-top: $space;
     padding-bottom: $space;
+}
+
+.console-mode .stage-menu-wrapper {
+    height: auto;
+    min-height: $stage-menu-height;
+    padding: 0.3rem;
+    box-sizing: border-box;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+
+.display-settings {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0 0.35rem;
+    color: $text-primary;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 0.68rem;
+    white-space: nowrap;
+}
+
+.console-mode .display-settings {
+    flex: 1 1 12rem;
+    min-width: 0;
+    flex-wrap: wrap;
+    white-space: normal;
+}
+
+.stage-resolution {
+    padding: 0.28rem 0.4rem;
+    border-radius: $form-radius;
+    background: $ui-white;
+    font-variant-numeric: tabular-nums;
+}
+
+.setting-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.15rem;
+    min-height: 2rem;
+    padding: 0 0.18rem;
+    cursor: pointer;
+}
+
+.setting-label input {
+    margin: 0;
+    accent-color: $looks-secondary;
+}
+
+.setting-label:focus-within {
+    outline: 2px solid $looks-secondary;
+    outline-offset: 1px;
+    border-radius: $form-radius;
 }
 
 .stage-size-row {

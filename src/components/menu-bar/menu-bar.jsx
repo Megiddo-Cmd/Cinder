@@ -57,6 +57,7 @@ import {compileCToWasm} from '../../lib/cinder-wasm-compiler';
 import {syncCustomHeadersToVM} from '../../lib/cinder-custom-headers';
 import CinderHeaderModal from '../cinder-header-modal/cinder-header-modal.jsx';
 import CinderExportModal from '../cinder-export-modal/cinder-export-modal.jsx';
+import CinFeModal from '../cinfe-modal/cinfe-modal.jsx';
 import {
     openAboutMenu,
     closeAboutMenu,
@@ -85,7 +86,6 @@ import {
 } from '../../reducers/menus';
 import {setFileHandle} from '../../reducers/tw.js';
 import {normalizeProjectConfig} from '../../lib/cinder-project-format';
-
 import collectMetadata from '../../lib/collect-metadata';
 
 import styles from './menu-bar.css';
@@ -97,18 +97,13 @@ import fileIcon from './icon--file.svg';
 import editIcon from './icon--edit.svg';
 import addonsIcon from './addons.svg';
 import errorIcon from './tw-error.svg';
-import advancedIcon from './tw-advanced.svg';
-
-import ninetiesLogo from './nineties_logo.svg';
-import emberMascot from '../../lib/default-project/cinder-ember.svg';
-import prehistoricLogo from './prehistoric-logo.svg';
-import oldtimeyLogo from './oldtimey-logo.svg';
+import cinderLogo from './cinder-logo.svg';
 
 import sharedMessages from '../../lib/shared-messages';
 
 import SeeInsideButton from './tw-see-inside.jsx';
 import {notScratchDesktop} from '../../lib/isScratchDesktop.js';
-import {APP_NAME} from '../../lib/brand.js';
+import {ISSUES_URL} from '../../lib/brand.js';
 
 const twMessages = defineMessages({
     compileError: {
@@ -207,7 +202,8 @@ class MenuBar extends React.Component {
         super(props);
         this.state = {
             headerModalOpen: false,
-            exportModalMode: null
+            exportModalMode: null,
+            cinfeModalOpen: false
         };
         this.lastGraphicsEnabled = null;
         bindAll(this, [
@@ -231,17 +227,23 @@ class MenuBar extends React.Component {
             'handleDownloadWasm',
             'handleOpenHeaderModal',
             'handleCloseHeaderModal',
+            'handleOpenCinFeModal',
+            'handleCloseCinFeModal',
             'handleSaveCustomHeaders',
             'handleOpenExportModal',
             'handleCloseExportModal',
             'handleOpenProjectSettings',
-            'handleGraphicsExtensionsChanged'
+            'handleGraphicsExtensionsChanged',
+            'handleProjectConfigChanged',
+            'handleXcodePreferencesChanged'
         ]);
     }
     componentDidMount () {
         document.addEventListener('keydown', this.handleKeyPress);
         if (this.props.vm && this.props.vm.runtime) {
             this.props.vm.runtime.on('CINDER_EXTENSIONS_CHANGED', this.handleGraphicsExtensionsChanged);
+            this.props.vm.runtime.on('CINDER_PROJECT_CONFIG_CHANGED', this.handleProjectConfigChanged);
+            this.props.vm.runtime.on('CINDER_XCODE_PREFERENCES_CHANGED', this.handleXcodePreferencesChanged);
             this.handleGraphicsExtensionsChanged();
         }
     }
@@ -249,7 +251,15 @@ class MenuBar extends React.Component {
         document.removeEventListener('keydown', this.handleKeyPress);
         if (this.props.vm && this.props.vm.runtime) {
             this.props.vm.runtime.removeListener('CINDER_EXTENSIONS_CHANGED', this.handleGraphicsExtensionsChanged);
+            this.props.vm.runtime.removeListener('CINDER_PROJECT_CONFIG_CHANGED', this.handleProjectConfigChanged);
+            this.props.vm.runtime.removeListener('CINDER_XCODE_PREFERENCES_CHANGED', this.handleXcodePreferencesChanged);
         }
+    }
+    handleProjectConfigChanged () {
+        this.forceUpdate();
+    }
+    handleXcodePreferencesChanged () {
+        this.forceUpdate();
     }
     handleClickNew () {
         // if the project is dirty, and user owns the project, we will autosave.
@@ -294,12 +304,42 @@ class MenuBar extends React.Component {
         this.props.onClickRestorePoints();
         this.props.onRequestCloseFile();
     }
+    getSourceLanguage () {
+        return normalizeProjectConfig(this.props.vm && this.props.vm.runtime &&
+            this.props.vm.runtime.cinderProjectConfig).sourceLanguage;
+    }
+    getSourceActionLabel () {
+        const language = this.getSourceLanguage();
+        const korean = (this.props.intl.locale || '').toLowerCase().startsWith('ko');
+        if (language === 'swift') return korean ? 'Swift Xcode 프로젝트 내보내기' : 'Export Swift Xcode project';
+        const extension = language === 'cpp' ? 'cpp' : language === 'objc' ? 'm' : 'c';
+        if (language === 'c') return korean ? 'C 코드 다운로드 (.c)' : 'Download C source (.c)';
+        const languageName = language === 'cpp' ? 'C++' : 'Objective-C';
+        return korean ? `${languageName} 호환 코드 다운로드 (.${extension})` : `Download ${languageName}-compatible source (.${extension})`;
+    }
+    getSourceLanguageLabel () {
+        return (this.props.intl.locale || '').toLowerCase().startsWith('ko') ? '소스 언어' : 'Source language';
+    }
+    getHeaderManagerLabel () {
+        const korean = (this.props.intl.locale || '').toLowerCase().startsWith('ko');
+        const language = this.getSourceLanguage();
+        if (language === 'swift') return korean ? 'Swift 모듈 (불러오기 블록)' : 'Swift modules (Import block)';
+        if (language === 'objc') return korean ? 'Objective-C 헤더 (.h, 소스 .m)' : 'Objective-C headers (.h, source .m)';
+        if (language === 'cpp') return korean ? 'C++ 헤더 (.h, .hpp)' : 'C++ headers (.h, .hpp)';
+        return korean ? 'C 헤더 (.h, .hpp)' : 'C headers (.h, .hpp)';
+    }
     handleDownloadCSource () {
         this.props.onRequestCloseFile();
         if (!this.props.vm) return;
+        const language = this.getSourceLanguage();
+        if (language === 'swift') {
+            this.handleOpenExportModal();
+            return;
+        }
         const cSource = generateCSourceFromVM(this.props.vm);
         const safeName = (this.props.projectTitle || 'main').replace(/[^a-zA-Z0-9_-]/g, '_') || 'main';
-        downloadFile(`${safeName}.c`, cSource, 'text/x-csrc;charset=utf-8');
+        const extension = language === 'cpp' ? 'cpp' : language === 'objc' ? 'm' : 'c';
+        downloadFile(`${safeName}.${extension}`, cSource, 'text/plain;charset=utf-8');
     }
     handleDownloadWasm () {
         this.props.onRequestCloseFile();
@@ -321,6 +361,12 @@ class MenuBar extends React.Component {
     }
     handleCloseHeaderModal () {
         this.setState({headerModalOpen: false});
+    }
+    handleOpenCinFeModal () {
+        this.setState({cinfeModalOpen: true, headerModalOpen: false, exportModalMode: null});
+    }
+    handleCloseCinFeModal () {
+        this.setState({cinfeModalOpen: false});
     }
     handleOpenExportModal () {
         this.setState({exportModalMode: 'export'});
@@ -391,18 +437,9 @@ class MenuBar extends React.Component {
                 document.documentElement.style.height = '';
             }
 
-            // Change logo for modes
-            if (mode === '1990') {
-                document.getElementById('logo_img').src = ninetiesLogo;
-            } else if (mode === '2020') {
-                document.getElementById('logo_img').src = emberMascot;
-            } else if (mode === '1920') {
-                document.getElementById('logo_img').src = oldtimeyLogo;
-            } else if (mode === '220022BC') {
-                document.getElementById('logo_img').src = prehistoricLogo;
-            } else {
-                document.getElementById('logo_img').src = this.props.logo;
-            }
+            // Visual modes retain Cinder branding instead of restoring upstream logos.
+            const logo = document.getElementById('logo_img');
+            if (logo) logo.src = this.props.logo || cinderLogo;
 
             this.props.onSetTimeTravelMode(mode);
         };
@@ -593,14 +630,14 @@ class MenuBar extends React.Component {
                                     place={this.props.isRtl ? 'left' : 'right'}
                                 >
                                     <MenuSection>
-                                        <MenuItemLink href="https://scratch.mit.edu/users/GarboMuffin/#comments">
+                                        <MenuItemLink href={ISSUES_URL}>
                                             <FormattedMessage
                                                 defaultMessage="Some scripts encountered errors."
                                                 description="Link in error menu"
                                                 id="tw.menuBar.reportError1"
                                             />
                                         </MenuItemLink>
-                                        <MenuItemLink href="https://scratch.mit.edu/users/GarboMuffin/#comments">
+                                        <MenuItemLink href={ISSUES_URL}>
                                             <FormattedMessage
                                                 defaultMessage="This is a bug. Please report it."
                                                 description="Link in error menu"
@@ -785,11 +822,7 @@ class MenuBar extends React.Component {
                                     </MenuSection>
                                     <MenuSection>
                                         <MenuItem onClick={this.handleDownloadCSource}>
-                                            <FormattedMessage
-                                                defaultMessage="Download C source (.c)"
-                                                description="Download generated C source code"
-                                                id="cinder.menuBar.downloadC"
-                                            />
+                                            {this.getSourceActionLabel()}
                                         </MenuItem>
                                         <MenuItem onClick={this.handleDownloadWasm}>
                                             <FormattedMessage
@@ -1004,7 +1037,7 @@ class MenuBar extends React.Component {
                                 onClick={this.props.onClickSettingsModal}
                             >
                                 <img
-                                    src={advancedIcon}
+                                    src={cinderLogo}
                                     draggable={false}
                                     width={20}
                                     height={20}
@@ -1019,16 +1052,10 @@ class MenuBar extends React.Component {
                             </div>
                         )}
                         <div
-                            className={classNames(styles.menuBarItem, styles.hoverable)}
+                            className={classNames(styles.menuBarItem, styles.hoverable, styles.cinderSourceAction)}
                             onClick={this.handleDownloadCSource}
                         >
-                            <span>
-                                <FormattedMessage
-                                    defaultMessage="Download .c"
-                                    description="Quick button to download C source"
-                                    id="cinder.menuBar.downloadCShort"
-                                />
-                            </span>
+                            <span>{this.getSourceActionLabel()}</span>
                         </div>
                         <Button
                             className={styles.menuBarButton}
@@ -1040,21 +1067,25 @@ class MenuBar extends React.Component {
                                 id="cinder.menuBar.export"
                             />
                         </Button>
+                        <Button className={styles.menuBarButton} onClick={this.handleOpenCinFeModal}>
+                            <FormattedMessage
+                                defaultMessage="CinFe"
+                                description="Open the CinFe graphics code transformation workbench"
+                                id="cinder.menuBar.cinfe"
+                            />
+                        </Button>
                         <div
                             className={classNames(styles.menuBarItem, styles.hoverable)}
                             onClick={this.handleOpenHeaderModal}
                         >
                             <span>
-                                <FormattedMessage
-                                    defaultMessage="Headers (.h)"
-                                    description="Open custom C headers manager"
-                                    id="cinder.menuBar.headers"
-                                />
+                                {this.getHeaderManagerLabel()}
                             </span>
                         </div>
                         {this.state.headerModalOpen ? (
                             <CinderHeaderModal
                                 headers={(this.props.vm && this.props.vm.runtime && this.props.vm.runtime.cinderCustomHeaders) || []}
+                                language={this.getSourceLanguage()}
                                 onClose={this.handleCloseHeaderModal}
                                 onSaveHeaders={this.handleSaveCustomHeaders}
                             />
@@ -1067,6 +1098,9 @@ class MenuBar extends React.Component {
                                 vm={this.props.vm}
                                 onClose={this.handleCloseExportModal}
                             />
+                        ) : null}
+                        {this.state.cinfeModalOpen ? (
+                            <CinFeModal locale={this.props.locale} onClose={this.handleCloseCinFeModal} />
                         ) : null}
                     </div>
 
@@ -1151,22 +1185,19 @@ class MenuBar extends React.Component {
                         ) : []))}
                     </div>
                     {/* tw: add a feedback button */}
-                    <div className={styles.menuBarItem}>
+                    <div className={classNames(styles.menuBarItem, styles.compactHide)}>
                         <a
                             className={styles.feedbackLink}
-                            href="https://scratch.mit.edu/users/GarboMuffin/#comments"
+                            href={ISSUES_URL}
                             rel="noopener noreferrer"
                             target="_blank"
                         >
                             {/* todo: icon */}
                             <Button className={styles.feedbackButton}>
                                 <FormattedMessage
-                                    defaultMessage="{APP_NAME} Feedback"
+                                    defaultMessage="Contact us"
                                     description="Button to give feedback in the menu bar"
-                                    id="tw.feedbackButton"
-                                    values={{
-                                        APP_NAME
-                                    }}
+                                    id="cinder.contact"
                                 />
                             </Button>
                         </a>

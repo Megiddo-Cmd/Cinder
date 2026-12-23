@@ -632,7 +632,6 @@ const myBlocks = function (isInitialSetup, isStage, targetId, colors) {
 
 const extraTurboWarpBlocks = `
 <block type="argument_reporter_boolean"><field name="VALUE">is compiled?</field></block>
-<block type="argument_reporter_boolean"><field name="VALUE">is TurboWarp?</field></block>
 `;
 
 const xmlOpen = '<xml style="display: none">';
@@ -655,8 +654,8 @@ const xmlClose = '</xml>';
  * @returns {string} - a ScratchBlocks-style XML document for the contents of the toolbox.
  */
 const makeToolboxXML = function (isInitialSetup, isStage = true, targetId, categoriesXML = [],
-    costumeName = '', backdropName = '', soundName = '', colors = defaultBlockColors, locale = 'en') {
-    if (!isInitialSetup) return makeCinderToolbox(locale, categoriesXML);
+    costumeName = '', backdropName = '', soundName = '', colors = defaultBlockColors, locale = 'en', cinderOptions = {}) {
+    if (!isInitialSetup) return makeCinderToolbox(locale, categoriesXML, cinderOptions);
     isStage = isInitialSetup || isStage;
     const gap = [categorySeparator];
 

@@ -31,6 +31,18 @@ test('parseCustomHeaderSafe strips comments and parses defines, typedef structs,
     assert.equal(parsed.functions[1].returnType, 'void');
 });
 
+test('Objective-C implementation files are excluded from header parsing and the WASM header filesystem', () => {
+    const source = parseCustomHeaderSafe('Helpers.m', '#define SHOULD_NOT_APPEAR 1\nint helper(void);\n');
+    assert.deepEqual(source.defines, []);
+    assert.deepEqual(source.functions, []);
+    assert.deepEqual(source.structs, []);
+    const memFS = buildMemFSFromHeaders([
+        {filename: 'Helpers.m', content: '#import <Foundation/Foundation.h>\n'},
+        {filename: 'api.hpp', content: 'int helper(void);\n'}
+    ]);
+    assert.deepEqual(Object.keys(memFS).sort(), ['/workspace/api.hpp', 'api.hpp']);
+});
+
 test('buildMemFSFromHeaders mounts headers under /workspace and compiles #include in WASM', async () => {
     const headers = [
         {filename: 'consts.h', content: '#define BONUS 7\n'}

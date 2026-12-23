@@ -6,6 +6,7 @@ import {defineMessages, injectIntl, intlShape} from 'react-intl';
 import log from '../lib/log';
 
 import extensionLibraryContent from '../lib/libraries/extensions/index.jsx';
+import {filterExtensionsByLanguage} from '../lib/cinder-extension-compatibility';
 
 import LibraryComponent from '../components/library/library.jsx';
 import extensionIcon from '../components/action-menu/icon--sprite.svg';
@@ -31,9 +32,33 @@ const toLibraryItem = extension => {
 class ExtensionLibrary extends React.PureComponent {
     constructor (props) {
         super(props);
+        this.state = {
+            language: (props.vm.runtime.cinderProjectConfig && props.vm.runtime.cinderProjectConfig.sourceLanguage) ||
+                (props.vm.runtime.cinderXcodePreferences && props.vm.runtime.cinderXcodePreferences.language) || 'c'
+        };
         bindAll(this, [
-            'handleItemSelect'
+            'handleItemSelect',
+            'handleXcodePreferencesChanged',
+            'handleProjectConfigChanged'
         ]);
+    }
+    componentDidMount () {
+        this.props.vm.runtime.on('CINDER_XCODE_PREFERENCES_CHANGED', this.handleXcodePreferencesChanged);
+        this.props.vm.runtime.on('CINDER_PROJECT_CONFIG_CHANGED', this.handleProjectConfigChanged);
+    }
+    componentWillUnmount () {
+        this.props.vm.runtime.removeListener('CINDER_XCODE_PREFERENCES_CHANGED', this.handleXcodePreferencesChanged);
+        this.props.vm.runtime.removeListener('CINDER_PROJECT_CONFIG_CHANGED', this.handleProjectConfigChanged);
+    }
+    handleXcodePreferencesChanged (preferences) {
+        const config = this.props.vm.runtime.cinderProjectConfig;
+        const language = (config && config.sourceLanguage) || (preferences && preferences.language) || 'c';
+        if (language !== this.state.language) this.setState({language});
+    }
+    handleProjectConfigChanged (projectConfig) {
+        const config = projectConfig || this.props.vm.runtime.cinderProjectConfig;
+        const language = (config && config.sourceLanguage) || 'c';
+        if (language !== this.state.language) this.setState({language});
     }
     handleItemSelect (item) {
         if (item.href) {
@@ -70,7 +95,7 @@ class ExtensionLibrary extends React.PureComponent {
         }
     }
     render () {
-        const library = extensionLibraryContent.map(toLibraryItem);
+        const library = filterExtensionsByLanguage(extensionLibraryContent, this.state.language).map(toLibraryItem);
 
         return (
             <LibraryComponent

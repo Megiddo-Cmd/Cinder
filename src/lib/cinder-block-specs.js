@@ -28,6 +28,7 @@ const isBooleanInput = (spec, arg) => booleanInputs.has(`${spec.id}:${arg.name}`
 
 export const cinderCategories = [
     {name: '전처리기', en: 'Preprocessor', color: '#e44884', blocks: [
+        {id: 'c_import', label: '불러오기 %1', args: [word('MODULE', 'stdio.h')], top: true},
         {id: 'c_include', label: '표준 헤더 %1 불러오기', args: [word('HEADER', 'stdio.h')], top: true},
         {id: 'c_header_token', label: '%1', args: [menu('HEADER',
             [['stdio.h', 'stdio.h'], ['stdlib.h', 'stdlib.h'], ['SDL.h', 'SDL.h'], ['raylib.h', 'raylib.h'], ['CinderGL.h', 'CinderGL.h'], ['math.h', 'math.h'], ['string.h', 'string.h']])],
@@ -125,20 +126,57 @@ export const cinderCategories = [
     ]},
     {name: 'CinderGL 스프라이트', en: 'CinderGL Sprites', color: '#5b8def', blocks: [
         {id: 'cinder_gl_init', label: 'CinderGL 초기화', top: true},
+        {id: 'cinder_gl_setBackend', label: '렌더링 backend를 %1 로 설정하기',
+            args: [menu('BACKEND', [['Canvas 2D 호환', '0'], ['OpenGL (WebGL2)', '1'], ['Vulkan 호환 (WebGPU)', '2']])]},
         {id: 'cinder_gl_drawSprite', label: '스프라이트 %1 를 x %2 y %3 크기 %4 로 표시',
             args: [word('SPRITE', 'Sprite1'), value('X', '0'), value('Y', '0'), value('SIZE', '100')]},
+        {id: 'cinder_gl_moveSprite', label: '스프라이트 %1 를 %2 만큼 이동하기',
+            args: [word('SPRITE', 'Sprite1'), value('STEPS', '10')]},
+        {id: 'cinder_gl_setSpritePosition', label: '스프라이트 %1 를 x %2 y %3 위치로 이동하기',
+            args: [word('SPRITE', 'Sprite1'), value('X', '0'), value('Y', '0')]},
+        {id: 'cinder_gl_setSpriteX', label: '스프라이트 %1 의 x 를 %2 로 정하기',
+            args: [word('SPRITE', 'Sprite1'), value('X', '0')]},
+        {id: 'cinder_gl_setSpriteY', label: '스프라이트 %1 의 y 를 %2 로 정하기',
+            args: [word('SPRITE', 'Sprite1'), value('Y', '0')]},
+        {id: 'cinder_gl_changeSpriteX', label: '스프라이트 %1 의 x 를 %2 만큼 바꾸기',
+            args: [word('SPRITE', 'Sprite1'), value('DELTA', '10')]},
+        {id: 'cinder_gl_changeSpriteY', label: '스프라이트 %1 의 y 를 %2 만큼 바꾸기',
+            args: [word('SPRITE', 'Sprite1'), value('DELTA', '10')]},
+        {id: 'cinder_gl_setSpriteDirection', label: '스프라이트 %1 방향을 %2 도로 정하기',
+            args: [word('SPRITE', 'Sprite1'), value('DIRECTION', '90')]},
+        {id: 'cinder_gl_turnSprite', label: '스프라이트 %1 를 %2 도 회전하기',
+            args: [word('SPRITE', 'Sprite1'), value('DEGREES', '15')]},
+        {id: 'cinder_gl_setSpriteSize', label: '스프라이트 %1 크기를 %2 %로 정하기',
+            args: [word('SPRITE', 'Sprite1'), value('SIZE', '100')]},
+        {id: 'cinder_gl_changeSpriteSize', label: '스프라이트 %1 크기를 %2 만큼 바꾸기',
+            args: [word('SPRITE', 'Sprite1'), value('DELTA', '10')]},
         {id: 'cinder_gl_setSpriteCostume', label: '스프라이트 %1 모양 %2 로 바꾸기',
             args: [word('SPRITE', 'Sprite1'), value('COSTUME', '1')]},
+        {id: 'cinder_gl_nextSpriteCostume', label: '스프라이트 %1 다음 모양으로 바꾸기',
+            args: [word('SPRITE', 'Sprite1')]},
+        {id: 'cinder_gl_previousSpriteCostume', label: '스프라이트 %1 이전 모양으로 바꾸기',
+            args: [word('SPRITE', 'Sprite1')]},
         {id: 'cinder_gl_setSpriteVisible', label: '스프라이트 %1 보이기 %2',
             args: [word('SPRITE', 'Sprite1'), menu('VISIBLE', [['보이기', '1'], ['숨기기', '0']])]},
         {id: 'cinder_gl_setSpriteEffect', label: '스프라이트 %1 효과 %2 를 %3 으로 설정',
             args: [word('SPRITE', 'Sprite1'), menu('EFFECT', [['색깔', 'color'], ['유령', 'ghost'], ['밝기', 'brightness']]), value('VALUE', '0')]},
+        {id: 'cinder_gl_clearSpriteEffects', label: '스프라이트 %1 효과 지우기',
+            args: [word('SPRITE', 'Sprite1')]},
+        {id: 'cinder_gl_bringSpriteToFront', label: '스프라이트 %1 를 맨 앞으로 가져오기',
+            args: [word('SPRITE', 'Sprite1')]},
+        {id: 'cinder_gl_sendSpriteToBack', label: '스프라이트 %1 를 맨 뒤로 보내기',
+            args: [word('SPRITE', 'Sprite1')]},
+        {id: 'cinder_gl_setSpriteRotationStyle', label: '스프라이트 %1 회전 방식을 %2 로 정하기',
+            args: [word('SPRITE', 'Sprite1'), menu('STYLE', [['자유 회전', '0'], ['좌우만', '1'], ['회전 안 함', '2']])]},
         {id: 'cinder_gl_setBackdrop', label: '무대 배경을 %1 번째로 바꾸기', args: [value('BACKDROP', '1')]},
-        {id: 'cinder_gl_setBackdropByName', label: '무대 배경을 이름 %1 로 바꾸기', args: [word('BACKDROP', 'backdrop1')]}
+        {id: 'cinder_gl_setBackdropByName', label: '무대 배경을 이름 %1 로 바꾸기', args: [word('BACKDROP', 'backdrop1')]},
+        {id: 'cinder_gl_nextBackdrop', label: '다음 무대 배경으로 바꾸기'},
+        {id: 'cinder_gl_previousBackdrop', label: '이전 무대 배경으로 바꾸기'}
     ]}
 ];
 
 const englishLabels = {
+    c_import: 'import module %1',
     c_include: 'import standard header %1',
     c_include_local: 'import my header file %1',
     c_define: 'define constant %1 as %2',
@@ -196,12 +234,31 @@ const englishLabels = {
     c_fopen: 'open file %1 mode %2 as %3',
     c_fclose: 'close file %1',
     cinder_gl_init: 'initialize CinderGL',
+    cinder_gl_setBackend: 'set rendering backend to %1',
     cinder_gl_drawSprite: 'show sprite %1 at x %2 y %3 size %4',
     cinder_gl_setSpriteCostume: 'set sprite %1 costume to %2',
     cinder_gl_setSpriteVisible: 'set sprite %1 visible %2',
     cinder_gl_setSpriteEffect: 'set sprite %1 effect %2 to %3',
+    cinder_gl_moveSprite: 'move sprite %1 by %2 steps',
+    cinder_gl_setSpritePosition: 'move sprite %1 to x %2 y %3',
+    cinder_gl_setSpriteX: 'set sprite %1 x to %2',
+    cinder_gl_setSpriteY: 'set sprite %1 y to %2',
+    cinder_gl_changeSpriteX: 'change sprite %1 x by %2',
+    cinder_gl_changeSpriteY: 'change sprite %1 y by %2',
+    cinder_gl_setSpriteDirection: 'point sprite %1 in direction %2 degrees',
+    cinder_gl_turnSprite: 'turn sprite %1 by %2 degrees',
+    cinder_gl_setSpriteSize: 'set sprite %1 size to %2 %',
+    cinder_gl_changeSpriteSize: 'change sprite %1 size by %2',
+    cinder_gl_nextSpriteCostume: 'switch sprite %1 to next costume',
+    cinder_gl_previousSpriteCostume: 'switch sprite %1 to previous costume',
+    cinder_gl_clearSpriteEffects: 'clear effects on sprite %1',
+    cinder_gl_bringSpriteToFront: 'bring sprite %1 to front layer',
+    cinder_gl_sendSpriteToBack: 'send sprite %1 to back layer',
+    cinder_gl_setSpriteRotationStyle: 'set sprite %1 rotation style to %2',
     cinder_gl_setBackdrop: 'set stage backdrop to number %1',
-    cinder_gl_setBackdropByName: 'set stage backdrop to name %1'
+    cinder_gl_setBackdropByName: 'set stage backdrop to name %1',
+    cinder_gl_nextBackdrop: 'switch to next stage backdrop',
+    cinder_gl_previousBackdrop: 'switch to previous stage backdrop'
 };
 
 export const registerCinderBlocks = ScratchBlocks => {
@@ -282,11 +339,12 @@ export const installCinderCategories = (workspace, vm) => {
     install('CINDER_FUNCTIONS', 'PROCEDURE', functionSpecs, false);
 };
 
-export const makeCinderToolbox = (locale, categoriesXML = []) => {
+export const makeCinderToolbox = (locale, categoriesXML = [], {cinderGLLoaded = false} = {}) => {
     const korean = (locale || 'en').toLowerCase().startsWith('ko');
 
     const baseCategories = cinderCategories
         .map((category, index) => ({category, index}))
+        .filter(({category}) => category.en !== 'CinderGL Sprites' || cinderGLLoaded)
         .filter(({category}) => category.en !== 'I/O')
         .map(({category, index}) => `
         <category name="${korean ? category.name : category.en}" id="cinder_${index}"

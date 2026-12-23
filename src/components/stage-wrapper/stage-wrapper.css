@@ -11,8 +11,77 @@
     min-height: 0;
 }
 
+.stage-wrapper.ios-simulator-active {
+    flex: 1 1 auto;
+    height: 100%;
+    min-height: 0;
+}
+
 .stage-wrapper * {
     box-sizing: border-box;
+}
+
+.ios-simulator {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: radial-gradient(ellipse at center, #303039 0%, #17171c 76%);
+}
+
+.ios-device-frame {
+    position: relative;
+    flex: 0 1 auto;
+    width: auto;
+    height: min(98%, 42rem);
+    max-width: calc(100% - 1rem);
+    aspect-ratio: 9 / 19.5;
+    border: 0.28rem solid #424249;
+    border-radius: 2.5rem;
+    background: #09090b;
+    box-shadow: 0 1rem 2.5rem rgba(0, 0, 0, 0.58), 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+
+.ios-device-frame::before {
+    position: absolute;
+    top: 0.55rem;
+    left: 50%;
+    z-index: 1;
+    width: 34%;
+    height: 0.85rem;
+    transform: translateX(-50%);
+    border-radius: 999px;
+    background: #09090b;
+    content: "";
+    pointer-events: none;
+}
+
+.ios-device-screen {
+    position: absolute;
+    inset: 0.42rem;
+    overflow: hidden;
+    border-radius: 2.05rem;
+    background: #ffffff;
+}
+
+.ios-device-screen canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.ios-simulator-active .stage-canvas-wrapper {
+    flex: 1 1 auto;
+    width: 100%;
+    aspect-ratio: auto;
+    min-height: 0;
+}
+
+.ios-simulator-active .ios-device-frame {
+    height: min(98%, 42rem);
 }
 
 .stage-canvas-wrapper {
@@ -31,6 +100,24 @@
 
 .offset-controls .stage-canvas-wrapper {
     padding-top: 0;
+}
+
+.graphics-unavailable {
+    position: absolute;
+    top: 0.75rem;
+    left: 50%;
+    z-index: 2;
+    max-width: calc(100% - 1.5rem);
+    transform: translateX(-50%);
+    padding: 0.5rem 0.85rem;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 999px;
+    background: rgba(23, 23, 28, 0.9);
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+    color: #ffffff;
+    font: 600 0.8rem/1.35 "Helvetica Neue", Helvetica, Arial, sans-serif;
+    text-align: center;
+    pointer-events: none;
 }
 
 .graphics-placeholder {

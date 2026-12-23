@@ -1,8 +1,14 @@
 # Cinder
 
-Cinder is a browser-based block-to-C compiler powered by an embedded WebAssembly toolchain.
+Cinder is a browser-based block-based IDE for visual program creation, C/C++ source and Xcode project export, and in-browser execution of supported C programs through an embedded WebAssembly toolchain.
 
 Projects can be saved as `.cb1` files, which preserve the project workspace and custom headers, or loaded from legacy Scratch `.sb`, `.sb2`, and `.sb3` files.
+
+## Graphics and native project export
+
+CinderGL renders from copied Scratch sprite and costume data without changing the Scratch VM's original stage or sprite state. The browser renderer supports Canvas2D fallback, OpenGL ES-style WebGL2, and a WebGPU path (which may use Vulkan internally but is not direct Vulkan).
+
+The editor top bar exposes Console CLI, Desktop App, and Xcode Project types, with C/C++/Objective-C/Swift language settings; the Export panel shares those settings and generates Xcode project ZIPs. macOS command-line targets support selectable minimum deployment versions and architectures. iOS app targets include a product name, Bundle Identifier, iOS deployment target, and a SwiftUI or UIKit shell. The iOS export panel includes a grammar-aware drag-and-drop UI builder: VStack/HStack accept child elements, while leaves cannot contain children. A constrained layout tree generates both the live device preview and native SwiftUI/UIKit source, which is included in the Xcode export. The iPhone/iPad layout preview immediately renders a copy of the current project using a preview-only CinderGL instance; it does not load the user-facing extension or modify VM stage state. Its device frame is not an iOS simulator. Native Xcode exports bundle a portable CPU RGBA software renderer with framebuffer and texture-registration APIs. Apps register decoded RGBA8 textures before drawing; Scratch assets are not automatically decoded into native textures. Build iOS/macOS projects on macOS using Xcode.
 
 ## Setup
 
@@ -23,9 +29,17 @@ npm run webpack
 
 ## License
 
-Cinder modifications are licensed under the GNU General Public License v3.0. See LICENSE or https://www.gnu.org/licenses/ for details. The included virtual machine has its own license in `vm/LICENSE`; third-party dependencies retain their respective licenses.
+Cinder is an independent project that uses and modifies resources from [TurboWarp](https://github.com/TurboWarp), including its Scratch GUI fork, block editor, paint editor, runtime, renderer, audio engine, translations, storage, SVG renderer, and adapted Scratch Addons. Removing TurboWarp branding from the interface does not remove the original copyrights or license obligations.
 
-The following license notice for the original Scratch GUI is retained as required. It does not replace the license for Cinder.
+Cinder modifications are licensed under the GNU General Public License, version 3 (`GPL-3.0-only`). See [LICENSE](LICENSE) for the complete text. Third-party components retain their respective licenses; they are **not all GPL-licensed**. In particular, the vendored virtual machine is subject to the Mozilla Public License, version 2.0, in [vm/LICENSE](vm/LICENSE).
+
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) identifies the actual locked versions and Git commits, upstream repositories, license identifiers, preserved copyright notices, and unresolved asset or firmware terms. The browser distribution provides an accessible [license page](static/licenses.html) with local copies in [static/licenses/](static/licenses/).
+
+The Cinder source repository is **https://github.com/Megiddo-Cmd/Cinder**. A distributor must make the Corresponding Source for the exact distributed GPL-covered version available as required by the GPL and make MPL-covered Source Code Form, including modifications, available as required by the MPL. Keep the license and copyright notices with source and binary distributions. A moving repository URL alone is not a substitute for those obligations.
+
+Cinder is not affiliated with, endorsed by, or sponsored by TurboWarp, Scratch, the Scratch Foundation, or MIT. Their names are used here to identify the origins of resources. See [TRADEMARK](TRADEMARK).
+
+The following original Scratch GUI notice is retained as required. It does not replace Cinder's license or the component-specific licenses.
 
 ```
 Copyright (c) 2016, Massachusetts Institute of Technology
@@ -42,7 +56,7 @@ Redistribution and use in source and binary forms, with or without modification,
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-The Scratch GUI notice above applies to its original files. The Cinder default sprite is `src/lib/default-project/cinder-ember.svg`; third-party code and assets retain their own licenses.
+The Cinder default sprite is `src/lib/default-project/cinder-ember.svg`. Cinder-branded icons in `static/favicon.svg`, `static/favicon.ico`, and `static/images/` are tracked separately from upstream Scratch/TurboWarp artwork. Retained upstream artwork, fonts, sounds, and library assets keep their own terms, as described in the third-party notices.
 
 <!--
 

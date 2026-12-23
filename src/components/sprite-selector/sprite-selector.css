@@ -3,6 +3,9 @@
 @import "../../css/z-index.css";
 
 .sprite-selector {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
     flex-grow: 1;
     position: relative;
     font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
@@ -14,6 +17,82 @@
     border-width: 1px;
     border-style: solid;
     border-bottom: 0;
+}
+
+.sprite-selector > :first-child {
+    flex-shrink: 0;
+}
+
+.management-toolbar {
+    flex-shrink: 0;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid $ui-black-transparent;
+    color: $text-primary;
+    font-size: 0.75rem;
+}
+
+.sprite-search,
+.management-options select {
+    min-width: 0;
+    border: 1px solid $ui-black-transparent;
+    border-radius: $form-radius;
+    padding: 0.4rem;
+    color: $text-primary;
+    background: $ui-white;
+    font: inherit;
+}
+
+.sprite-search {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.management-options,
+.management-status {
+    display: flex;
+    gap: 0.4rem;
+    align-items: center;
+    margin-top: 0.4rem;
+}
+
+.management-options select {
+    flex: 1 1 0;
+    width: 50%;
+}
+
+.management-status {
+    justify-content: space-between;
+}
+
+.management-status button {
+    border: 0;
+    border-radius: $form-radius;
+    padding: 0.2rem 0.35rem;
+    color: $text-primary;
+    background: $ui-white;
+    font: inherit;
+    cursor: pointer;
+}
+
+.sprite-search:focus,
+.management-options select:focus,
+.management-status button:focus {
+    outline: 2px solid $looks-secondary;
+    outline-offset: 1px;
+}
+
+.reorder-hint {
+    margin: 0.4rem 0 0;
+    line-height: 1.4;
+}
+
+.empty-state {
+    width: 100%;
+    padding: 0.75rem 0.5rem 3.5rem;
+    text-align: center;
+    color: $text-primary;
+    font-size: 0.8rem;
+    line-height: 1.5;
 }
 
 .sprite-wrapper {
@@ -51,7 +130,8 @@
               also introduces a new bug in Chrome when vertically resizing window down,
               then back up, introduces white space in the outside the page container.
     */
-    height: calc(100% - $sprite-info-height);
+    flex: 1 1 auto;
+    min-height: 0;
     overflow-y: auto;
 }
 

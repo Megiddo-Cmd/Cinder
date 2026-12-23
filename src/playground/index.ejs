@@ -5,9 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="google" value="notranslate">
     <meta name="theme-color" content="#ff7a1a">
-    <meta name="description" content="<%= htmlWebpackPlugin.options.APP_NAME %> is a browser-based block-to-C compiler powered by an embedded WebAssembly toolchain." />
+    <meta name="description" content="<%= htmlWebpackPlugin.options.APP_NAME %> is a browser-based block-based IDE for visual programming, C/C++ export, Xcode projects, and in-browser WebAssembly execution." />
     <title><%= htmlWebpackPlugin.options.title %></title>
-    <link rel="icon" type="image/svg+xml" href="<%= htmlWebpackPlugin.options.root %>favicon.svg">
+    <link rel="icon" type="image/svg+xml" href="<%= htmlWebpackPlugin.options.root %>favicon.svg?v=cinder2">
+    <link rel="alternate icon" href="<%= htmlWebpackPlugin.options.root %>favicon.ico?v=cinder2">
     <link rel="apple-touch-icon" href="<%= htmlWebpackPlugin.options.root %>images/apple-touch-icon.png">
     <% if (htmlWebpackPlugin.options.root === "/" || htmlWebpackPlugin.options.root === "") { %>
       <link rel="manifest" href="<%= htmlWebpackPlugin.options.root %>manifest.webmanifest">
@@ -82,7 +83,7 @@
       <div class="splash-screen">
         <div>
           <h1><%= htmlWebpackPlugin.options.APP_NAME %> requires JavaScript</h1>
-          <p>Please enable JavaScript to run the <%= htmlWebpackPlugin.options.APP_NAME %> WebAssembly C compiler and block editor.</p>
+          <p>Please enable JavaScript to use the <%= htmlWebpackPlugin.options.APP_NAME %> block-based IDE and editor.</p>
         </div>
       </div>
     </noscript>
@@ -90,7 +91,7 @@
     <div class="splash-screen spash-waiting-for-js" hidden>
       <div class="splash-spinner"></div>
 
-      <div class="splash-error-title" hidden>Something went wrong. <a href="https://scratch.mit.edu/users/GarboMuffin/#comments" target="_blank" rel="noreferrer">Please report</a> with the information below.</div>
+      <div class="splash-error-title" hidden>Something went wrong. <a href="https://github.com/Megiddo-Cmd/Cinder/issues" target="_blank" rel="noreferrer">Please report</a> with the information below.</div>
       <div class="splash-errors" hidden></div>
       <button class="splash-reset" hidden>Click here to reset caches (can fix some errors)</button>
     </div>

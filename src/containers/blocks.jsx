@@ -3,8 +3,9 @@ import debounce from 'lodash.debounce';
 import defaultsDeep from 'lodash.defaultsdeep';
 import makeToolboxXML from '../lib/make-toolbox-xml';
 import {installCinderCategories} from '../lib/cinder-block-specs';
-import {extractHeaderFromIncludeBlock, parseCinderHeaderExtensionId} from '../lib/cinder-header-parser';
 import {syncCustomHeadersToVM} from '../lib/cinder-custom-headers';
+import {filterExtensionCategoriesByLanguage} from '../lib/cinder-extension-compatibility';
+import {getCinderLiveSyntaxDiagnostic} from '../lib/cinder-live-syntax';
 import {
     collectVarTypesFromWorkspace,
     formatSpecifierForCType,
@@ -42,6 +43,7 @@ import {
 import {activateCustomProcedures, deactivateCustomProcedures} from '../reducers/custom-procedures';
 import {setConnectionModalExtensionId} from '../reducers/connection-modal';
 import {updateMetrics} from '../reducers/workspace-metrics';
+import {setCinderLiveSyntaxError} from '../reducers/tw';
 import {isTimeTravel2020} from '../reducers/time-travel';
 
 import {
@@ -125,8 +127,9 @@ class Blocks extends React.Component {
             'onWorkspaceUpdate',
             'onWorkspaceMetricsChange',
             'handleWorkspaceHeaderParse',
-            'parseHeadersFromWorkspace',
+            'runWorkspaceSyntaxCheck',
             'handleCustomHeadersChanged',
+            'handleCinderSettingsChanged',
             'setBlocks',
             'setLocale',
             'handleEnableProcedureReturns'
@@ -139,8 +142,8 @@ class Blocks extends React.Component {
             prompt: null
         };
         this.onTargetsUpdate = debounce(this.onTargetsUpdate, 100);
+        this.onWorkspaceSyntaxCheck = debounce(this.runWorkspaceSyntaxCheck, 350);
         this.toolboxUpdateQueue = [];
-        this._autoLoadedHeaders = new Set();
     }
     componentDidMount () {
         this.ScratchBlocks = VMScratchBlocks(this.props.vm, this.props.useCatBlocks);
@@ -349,7 +352,6 @@ class Blocks extends React.Component {
 
         const queue = this.toolboxUpdateQueue;
         this.toolboxUpdateQueue = [];
-        this._autoLoadedHeaders = new Set();
         queue.forEach(fn => fn());
     }
 
@@ -382,11 +384,15 @@ class Blocks extends React.Component {
         this.props.vm.addListener('BLOCKSINFO_UPDATE', this.handleBlocksInfoUpdate);
         if (this.props.vm.runtime) {
             this.props.vm.runtime.on('CINDER_CUSTOM_HEADERS_CHANGED', this.handleCustomHeadersChanged);
+            this.props.vm.runtime.on('CINDER_PROJECT_CONFIG_CHANGED', this.handleCinderSettingsChanged);
+            this.props.vm.runtime.on('CINDER_XCODE_PREFERENCES_CHANGED', this.handleCinderSettingsChanged);
+            this.props.vm.runtime.on('CINDER_EXTENSIONS_CHANGED', this.handleCinderSettingsChanged);
         }
         this.props.vm.addListener('PERIPHERAL_CONNECTED', this.handleStatusButtonUpdate);
         this.props.vm.addListener('PERIPHERAL_DISCONNECTED', this.handleStatusButtonUpdate);
     }
     detachVM () {
+        this.onWorkspaceSyntaxCheck.cancel();
         this.workspace.removeChangeListener(this.props.vm.blockListener);
         this.workspace.removeChangeListener(this.handleWorkspaceHeaderParse);
         this.props.vm.removeListener('SCRIPT_GLOW_ON', this.onScriptGlowOn);
@@ -401,6 +407,9 @@ class Blocks extends React.Component {
         this.props.vm.removeListener('BLOCKSINFO_UPDATE', this.handleBlocksInfoUpdate);
         if (this.props.vm.runtime) {
             this.props.vm.runtime.removeListener('CINDER_CUSTOM_HEADERS_CHANGED', this.handleCustomHeadersChanged);
+            this.props.vm.runtime.removeListener('CINDER_PROJECT_CONFIG_CHANGED', this.handleCinderSettingsChanged);
+            this.props.vm.runtime.removeListener('CINDER_XCODE_PREFERENCES_CHANGED', this.handleCinderSettingsChanged);
+            this.props.vm.runtime.removeListener('CINDER_EXTENSIONS_CHANGED', this.handleCinderSettingsChanged);
         }
         this.props.vm.removeListener('PERIPHERAL_CONNECTED', this.handleStatusButtonUpdate);
         this.props.vm.removeListener('PERIPHERAL_DISCONNECTED', this.handleStatusButtonUpdate);
@@ -473,12 +482,22 @@ class Blocks extends React.Component {
                 this.props.vm.runtime.getBlocksXML(target),
                 this.props.theme
             );
-            return makeToolboxXML(false, target.isStage, target.id, dynamicBlocksXML,
+            const sourceLanguage = (runtime.cinderProjectConfig && runtime.cinderProjectConfig.sourceLanguage) ||
+                (runtime.cinderXcodePreferences && runtime.cinderXcodePreferences.language) || 'c';
+            const visibleExtensionBlocks = filterExtensionCategoriesByLanguage(
+                dynamicBlocksXML,
+                extensionData,
+                sourceLanguage
+            );
+            const cinderGLLoaded = Boolean(this.props.vm.extensionManager &&
+                this.props.vm.extensionManager.isExtensionLoaded('cindergl'));
+            return makeToolboxXML(false, target.isStage, target.id, visibleExtensionBlocks,
                 targetCostumes[targetCostumes.length - 1].name,
                 stageCostumes[stageCostumes.length - 1].name,
                 targetSounds.length > 0 ? targetSounds[targetSounds.length - 1].name : '',
                 this.props.theme.getBlockColors(),
-                this.props.locale
+                this.props.locale,
+                {sourceLanguage, cinderGLLoaded}
             );
         } catch {
             return null;
@@ -488,30 +507,9 @@ class Blocks extends React.Component {
         syncCustomHeadersToVM(this.props.vm, headers, this.props.locale);
         this.requestToolboxUpdate();
     }
-    parseHeadersFromWorkspace () {
-        if (!this.workspace || !this.props.vm || !this.props.vm.extensionManager) return;
-        const blocks = this.workspace.getAllBlocks(false);
-        const presentIds = new Set();
-        for (const block of blocks) {
-            if (block.type !== 'c_include' && block.type !== 'c_include_local') continue;
-            const headerText = extractHeaderFromIncludeBlock(block);
-            const extensionId = parseCinderHeaderExtensionId(headerText);
-            if (extensionId) {
-                presentIds.add(extensionId);
-                if (!this.props.vm.extensionManager.isExtensionLoaded(extensionId)) {
-                    this._autoLoadedHeaders.add(extensionId);
-                    this.props.vm.extensionManager.loadExtensionURL(extensionId);
-                }
-            }
-        }
-        for (const loadedId of Array.from(this._autoLoadedHeaders)) {
-            if (!presentIds.has(loadedId)) {
-                this._autoLoadedHeaders.delete(loadedId);
-                if (typeof this.props.vm.extensionManager.unloadExtension === 'function') {
-                    this.props.vm.extensionManager.unloadExtension(loadedId);
-                }
-            }
-        }
+    handleCinderSettingsChanged () {
+        const toolboxXML = this.getToolboxXML();
+        if (toolboxXML) this.props.updateToolboxState(toolboxXML);
     }
     applyAutoFormatForVariableBlock (block) {
         if (!block || !this.workspace) return;
@@ -555,7 +553,7 @@ class Blocks extends React.Component {
         const {CREATE, CHANGE, DELETE, MOVE, FINISHED_LOADING} = this.ScratchBlocks.Events;
         if (event.type === CREATE || event.type === CHANGE || event.type === DELETE ||
             event.type === MOVE || event.type === FINISHED_LOADING) {
-            this.parseHeadersFromWorkspace();
+            this.onWorkspaceSyntaxCheck();
             if (this.workspace && (event.type === MOVE || event.type === CHANGE || event.type === CREATE)) {
                 const parentId = event.newParentId || event.blockId;
                 const block = parentId && this.workspace.getBlockById(parentId);
@@ -565,9 +563,15 @@ class Blocks extends React.Component {
             }
         }
     }
+    runWorkspaceSyntaxCheck () {
+        if (!this.props.vm || !this.props.setCinderLiveSyntaxError) return;
+        const message = getCinderLiveSyntaxDiagnostic(this.props.vm);
+        const target = this.props.vm.editingTarget;
+        const sprite = target && typeof target.getName === 'function' ? target.getName() : 'Cinder';
+        this.props.setCinderLiveSyntaxError(message ? {sprite, error: message} : null);
+    }
     onWorkspaceUpdate (data) {
         // When we change sprites, update the toolbox to have the new sprite's blocks
-        this.parseHeadersFromWorkspace();
         const toolboxXML = this.getToolboxXML();
         if (toolboxXML) {
             this.props.updateToolboxState(toolboxXML);
@@ -942,7 +946,8 @@ const mapDispatchToProps = dispatch => ({
     },
     updateMetrics: metrics => {
         dispatch(updateMetrics(metrics));
-    }
+    },
+    setCinderLiveSyntaxError: error => dispatch(setCinderLiveSyntaxError(error))
 });
 
 export default injectIntl(errorBoundaryHOC('Blocks')(

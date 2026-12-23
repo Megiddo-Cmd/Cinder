@@ -11,6 +11,7 @@ import VideoProvider from '../lib/video/video-provider';
 import {BitmapAdapter as V2BitmapAdapter} from '@turbowarp/scratch-svg-renderer';
 
 import StageComponent from '../components/stage/stage.jsx';
+import {attachCinderGraphicsDisplay} from '../lib/cinder-graphics-display';
 
 import {
     activateColorPicker,
@@ -94,9 +95,17 @@ class Stage extends React.Component {
         this.updateRect();
         this.renderer.resize(this.rect.width, this.rect.height);
         this.props.vm.runtime.addListener('QUESTION', this.questionListener);
+        this.graphicsDisplay = attachCinderGraphicsDisplay(
+            this.props.vm.runtime,
+            () => this.props.displaySettings && this.props.displaySettings.rendering,
+            size => this.props.onGraphicsSizeChange && this.props.onGraphicsSizeChange(size)
+        );
+        this.graphicsDisplay.redraw();
     }
     shouldComponentUpdate (nextProps, nextState) {
         return this.props.stageSize !== nextProps.stageSize ||
+            this.props.displaySettings !== nextProps.displaySettings ||
+            this.props.graphicsSize !== nextProps.graphicsSize ||
             this.props.isColorPicking !== nextProps.isColorPicking ||
             this.state.colorInfo !== nextState.colorInfo ||
             this.props.isFullScreen !== nextProps.isFullScreen ||
@@ -115,8 +124,13 @@ class Stage extends React.Component {
         }
         this.updateRect();
         this.renderer.resize(this.rect.width, this.rect.height);
+        if (this.graphicsDisplay && this.props.displaySettings !== prevProps.displaySettings &&
+            this.props.displaySettings.rendering !== prevProps.displaySettings.rendering) {
+            this.graphicsDisplay.redraw();
+        }
     }
     componentWillUnmount () {
+        if (this.graphicsDisplay) this.graphicsDisplay.dispose();
         this.detachMouseEvents(this.canvas);
         this.detachRectEvents();
         this.stopColorPickingLoop();
@@ -448,6 +462,7 @@ class Stage extends React.Component {
             vm,
             onActivateColorPicker,
             disableEditingTargetChange,
+            onGraphicsSizeChange,
             ...props
         } = this.props;
         return (
@@ -466,6 +481,9 @@ class Stage extends React.Component {
 }
 
 Stage.propTypes = {
+    displaySettings: PropTypes.shape({rendering: PropTypes.string, grid: PropTypes.bool}),
+    graphicsSize: PropTypes.shape({width: PropTypes.number, height: PropTypes.number}),
+    onGraphicsSizeChange: PropTypes.func,
     onHighQualityPenChanged: PropTypes.func,
     highQualityPen: PropTypes.bool,
     customStageSize: PropTypes.shape({

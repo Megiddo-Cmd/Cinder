@@ -1,6 +1,8 @@
 import PropTypes from 'prop-types';
-import React from 'react';
+import React, {useState} from 'react';
 import {defineMessages, injectIntl, intlShape} from 'react-intl';
+import {connect} from 'react-redux';
+import {canReorderSprites, getManagedSprites, getSafeSpriteDrop} from '../../lib/cinder-sprite-management';
 
 import Box from '../box/box.jsx';
 import SpriteInfo from '../../containers/sprite-info.jsx';
@@ -18,6 +20,23 @@ import surpriseIcon from '../action-menu/icon--surprise.svg';
 import searchIcon from '../action-menu/icon--search.svg';
 
 const messages = defineMessages({
+    search: {id: 'cinder.sprites.search', defaultMessage: 'Search sprites'},
+    sort: {id: 'cinder.sprites.sort', defaultMessage: 'Sort sprites'},
+    projectOrder: {id: 'cinder.sprites.projectOrder', defaultMessage: 'Project order'},
+    nameOrder: {id: 'cinder.sprites.nameOrder', defaultMessage: 'Name (A–Z)'},
+    reverseNameOrder: {id: 'cinder.sprites.reverseNameOrder', defaultMessage: 'Name (Z–A)'},
+    visibility: {id: 'cinder.sprites.visibility', defaultMessage: 'Filter by visibility'},
+    all: {id: 'cinder.sprites.all', defaultMessage: 'All sprites'},
+    visible: {id: 'cinder.sprites.visible', defaultMessage: 'Visible'},
+    hidden: {id: 'cinder.sprites.hidden', defaultMessage: 'Hidden'},
+    count: {id: 'cinder.sprites.count', defaultMessage: '{count} of {total} sprites'},
+    empty: {id: 'cinder.sprites.empty', defaultMessage: 'No sprites match your search or filter.'},
+    noSprites: {id: 'cinder.sprites.noSprites', defaultMessage: 'Choose a sprite to get started.'},
+    reset: {id: 'cinder.sprites.reset', defaultMessage: 'Clear filters'},
+    reorderHint: {
+        id: 'cinder.sprites.reorderHint',
+        defaultMessage: 'To reorder sprites, use project order and clear filters.'
+    },
     addSpriteFromLibrary: {
         id: 'gui.spriteSelector.addSpriteFromLibrary',
         description: 'Button to add a sprite in the target pane from library',
@@ -43,6 +62,7 @@ const messages = defineMessages({
 const SpriteSelectorComponent = function (props) {
     const {
         editingTarget,
+        dragging,
         hoveredTarget,
         intl,
         onChangeSpriteDirection,
@@ -69,6 +89,21 @@ const SpriteSelectorComponent = function (props) {
         stageSize,
         ...componentProps
     } = props;
+    const [query, setQuery] = useState('');
+    const [sort, setSort] = useState('project');
+    const [visibility, setVisibility] = useState('all');
+    const options = {query, sort, visibility};
+    const items = getManagedSprites(sprites, options, intl.locale);
+    const allowReorder = canReorderSprites(options);
+    const handleDrop = dragInfo => {
+        const safeDrop = getSafeSpriteDrop(dragInfo, sprites, options);
+        if (safeDrop && onDrop) onDrop(safeDrop);
+    };
+    const resetFilters = () => {
+        setQuery('');
+        setSort('project');
+        setVisibility('all');
+    };
     let selectedSprite = sprites[selectedId];
     let spriteInfoDisabled = false;
     if (typeof selectedSprite === 'undefined') {
@@ -100,14 +135,62 @@ const SpriteSelectorComponent = function (props) {
                 onChangeY={onChangeSpriteY}
             />
 
+            <div className={styles.managementToolbar}>
+                <input
+                    aria-label={intl.formatMessage(messages.search)}
+                    className={styles.spriteSearch}
+                    disabled={dragging}
+                    placeholder={intl.formatMessage(messages.search)}
+                    type="search"
+                    value={query}
+                    onChange={event => setQuery(event.target.value)}
+                />
+                <div className={styles.managementOptions}>
+                    <select
+                        aria-label={intl.formatMessage(messages.sort)}
+                        disabled={dragging}
+                        value={sort}
+                        onChange={event => setSort(event.target.value)}
+                    >
+                        <option value="project">{intl.formatMessage(messages.projectOrder)}</option>
+                        <option value="name">{intl.formatMessage(messages.nameOrder)}</option>
+                        <option value="name-desc">{intl.formatMessage(messages.reverseNameOrder)}</option>
+                    </select>
+                    <select
+                        aria-label={intl.formatMessage(messages.visibility)}
+                        disabled={dragging}
+                        value={visibility}
+                        onChange={event => setVisibility(event.target.value)}
+                    >
+                        <option value="all">{intl.formatMessage(messages.all)}</option>
+                        <option value="visible">{intl.formatMessage(messages.visible)}</option>
+                        <option value="hidden">{intl.formatMessage(messages.hidden)}</option>
+                    </select>
+                </div>
+                <div className={styles.managementStatus}>
+                    <span aria-live="polite" role="status">
+                        {intl.formatMessage(messages.count, {count: items.length, total: Object.keys(sprites).length})}
+                    </span>
+                    {!allowReorder ? (
+                        <button disabled={dragging} type="button" onClick={resetFilters}>
+                            {intl.formatMessage(messages.reset)}
+                        </button>
+                    ) : null}
+                </div>
+                {!allowReorder ? (
+                    <p className={styles.reorderHint}>{intl.formatMessage(messages.reorderHint)}</p>
+                ) : null}
+            </div>
             <SpriteList
+                allowReorder={allowReorder}
                 editingTarget={editingTarget}
+                emptyMessage={intl.formatMessage(Object.keys(sprites).length ? messages.empty : messages.noSprites)}
                 hoveredTarget={hoveredTarget}
-                items={Object.keys(sprites).map(id => sprites[id])}
+                items={items}
                 raised={raised}
                 selectedId={selectedId}
                 onDeleteSprite={onDeleteSprite}
-                onDrop={onDrop}
+                onDrop={handleDrop}
                 onDuplicateSprite={onDuplicateSprite}
                 onExportSprite={onExportSprite}
                 onSelectSprite={onSelectSprite}
@@ -147,6 +230,7 @@ const SpriteSelectorComponent = function (props) {
 };
 
 SpriteSelectorComponent.propTypes = {
+    dragging: PropTypes.bool,
     editingTarget: PropTypes.string,
     hoveredTarget: PropTypes.shape({
         hoveredSprite: PropTypes.string,
@@ -189,4 +273,4 @@ SpriteSelectorComponent.propTypes = {
     stageSize: PropTypes.oneOf(Object.keys(STAGE_DISPLAY_SIZES)).isRequired
 };
 
-export default injectIntl(SpriteSelectorComponent);
+export default injectIntl(connect(state => ({dragging: state.scratchGui.assetDrag.dragging}))(SpriteSelectorComponent));

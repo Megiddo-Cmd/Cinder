@@ -36,6 +36,85 @@ const cStringLiteralFromText = raw => {
     return `"${text}"`;
 };
 
+const CINDERGL_WASM_OPS = {
+    CinderGL_Init: 1,
+    CinderGL_DrawSprite: 2,
+    CinderGL_SetSpriteCostume: 3,
+    CinderGL_SetSpriteVisible: 4,
+    CinderGL_SetSpriteEffect: 5,
+    CinderGL_SetBackdrop: 6,
+    CinderGL_SetBackdropByName: 7,
+    CinderGL_SetSpritePosition: 8,
+    CinderGL_MoveSprite: 9,
+    CinderGL_SetSpriteX: 10,
+    CinderGL_SetSpriteY: 11,
+    CinderGL_ChangeSpriteX: 12,
+    CinderGL_ChangeSpriteY: 13,
+    CinderGL_SetSpriteSize: 14,
+    CinderGL_ChangeSpriteSize: 15,
+    CinderGL_SetSpriteDirection: 16,
+    CinderGL_TurnSprite: 17,
+    CinderGL_NextSpriteCostume: 18,
+    CinderGL_PreviousSpriteCostume: 19,
+    CinderGL_BringSpriteToFront: 20,
+    CinderGL_SendSpriteToBack: 21,
+    CinderGL_ClearSpriteEffects: 22,
+    CinderGL_SetSpriteRotationStyle: 23,
+    CinderGL_NextBackdrop: 24,
+    CinderGL_PreviousBackdrop: 25,
+    CinderGL_SetBackend: 26
+};
+
+const IMPORT_HEADER_ALIASES = Object.freeze({
+    stdio: 'stdio.h', stdlib: 'stdlib.h', string: 'string.h', math: 'math.h',
+    Foundation: 'Foundation/Foundation.h', UIKit: 'UIKit/UIKit.h', AppKit: 'AppKit/AppKit.h',
+    CoreGraphics: 'CoreGraphics/CoreGraphics.h', CoreLocation: 'CoreLocation/CoreLocation.h',
+    MapKit: 'MapKit/MapKit.h', AVFoundation: 'AVFoundation/AVFoundation.h',
+    SpriteKit: 'SpriteKit/SpriteKit.h', SceneKit: 'SceneKit/SceneKit.h', ARKit: 'ARKit/ARKit.h',
+    RealityKit: 'RealityKit/RealityKit.h', UniformTypeIdentifiers: 'UniformTypeIdentifiers/UniformTypeIdentifiers.h',
+    WidgetKit: 'WidgetKit/WidgetKit.h', Messages: 'Messages/Messages.h'
+});
+
+const parseImportSpecifier = value => {
+    let source = String(value || '').trim();
+    const directive = source.match(/^(?:#\s*(?:include|import)|import)\s+/);
+    if (directive) source = source.slice(directive[0].length).trim();
+    const match = source.match(/^<([^<>\r\n]+)>$|^"([^"\r\n]+)"$|^([A-Za-z_][A-Za-z0-9_./-]*)$/);
+    if (!match) throw new Error(`Invalid import/include specifier: ${String(value || '').trim() || '(empty)'}`);
+    return {
+        name: match[1] || match[2] || match[3],
+        delimiter: match[1] ? 'angle' : match[2] ? 'quote' : null
+    };
+};
+
+const formatImportLine = (value, language, {local = false} = {}) => {
+    const {name, delimiter} = parseImportSpecifier(value);
+    const isHeader = /\.(?:h|hpp)$/i.test(name) || /\//.test(name);
+    if (language === 'swift' && !isHeader) {
+        if (!/^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*$/.test(name)) {
+            throw new Error(`Invalid Swift module name: ${name}`);
+        }
+        return `/* CINDER_SWIFT_IMPORT:${name} */`;
+    }
+    const objc = language === 'objc';
+    let header = name;
+    if (!delimiter && !local && Object.prototype.hasOwnProperty.call(IMPORT_HEADER_ALIASES, header)) {
+        header = IMPORT_HEADER_ALIASES[header];
+    } else if (!delimiter && !/\.(?:h|hpp)$/i.test(header)) {
+        header = `${header}.h`;
+    }
+    const useQuotes = local || delimiter === 'quote';
+    return `${objc ? '#import' : '#include'} ${useQuotes ? `"${header}"` : `<${header}>`}`;
+};
+
+const cinderGLCall = (name, args, pad, ctx) => {
+    if (ctx.wasm && Object.prototype.hasOwnProperty.call(CINDERGL_WASM_OPS, name)) {
+        const op = CINDERGL_WASM_OPS[name];
+        return `${pad}cinder_graphics(3, ${op}${args.length ? `, ${args.join(', ')}` : ''});`;
+    }
+    return `${pad}${name}(${args.join(', ')});`;
+};
+
 const collectJoinedArgs = (blocks, blockId, fallback = '0', ctx = {}) => {
     const block = blocks.getBlock(blockId);
     if (!block) return [fallback];
@@ -250,8 +329,15 @@ const statementFromBlock = (blocks, block, depth = 1, ctx = {}) => {
         return `${pad}break;`;
     case 'c_continue':
         return `${pad}continue;`;
-    case 'c_call':
-        return `${pad}${getInputValue(blocks, block, 'NAME', 'fn')}(${getInputValue(blocks, block, 'ARGS', '')});`;
+    case 'c_call': {
+        const name = getInputValue(blocks, block, 'NAME', 'fn');
+        const args = getInputValue(blocks, block, 'ARGS', '');
+        if (ctx.wasm && Object.prototype.hasOwnProperty.call(CINDERGL_WASM_OPS, name)) {
+            const op = CINDERGL_WASM_OPS[name];
+            return `${pad}cinder_graphics(3, ${op}${args ? `, ${args}` : ''});`;
+        }
+        return `${pad}${name}(${args});`;
+    }
     case 'c_return':
         return `${pad}return ${getInputValue(blocks, block, 'VALUE', '0')};`;
     case 'c_printf':
@@ -360,22 +446,109 @@ const statementFromBlock = (blocks, block, depth = 1, ctx = {}) => {
     case 'raylib_closeWindow':
         return ctx.wasm ? `${pad}cinder_graphics(2, 9, 0, 0, 0, 0, 0, 0);` : `${pad}CloseWindow();`;
     case 'cinder_gl_init':
-        return ctx.wasm ? `${pad}cinder_graphics(3, 1, 0, 0, 0, 0, 0, 0);` : `${pad}CinderGL_Init();`;
+        return cinderGLCall('CinderGL_Init', [], pad, ctx);
+    case 'cinder_gl_setBackend':
+        return cinderGLCall('CinderGL_SetBackend', [getFieldValue(block, 'BACKEND', '0')], pad, ctx);
     case 'cinder_gl_drawSprite':
-        return ctx.wasm ? `${pad}cinder_graphics(3, 2, ${cStringLiteral(getInputValue(blocks, block, 'SPRITE', 'Sprite1'))}, ${getInputValue(blocks, block, 'X', '0')}, ${getInputValue(blocks, block, 'Y', '0')}, ${getInputValue(blocks, block, 'SIZE', '100')}, 0, 0);` : `${pad}CinderGL_DrawSprite(${cStringLiteral(getInputValue(blocks, block, 'SPRITE', 'Sprite1'))}, ${getInputValue(blocks, block, 'X', '0')}, ${getInputValue(blocks, block, 'Y', '0')}, ${getInputValue(blocks, block, 'SIZE', '100')});`;
+        return cinderGLCall('CinderGL_DrawSprite', [
+            cStringLiteral(getInputValue(blocks, block, 'SPRITE', 'Sprite1')),
+            getInputValue(blocks, block, 'X', '0'),
+            getInputValue(blocks, block, 'Y', '0'),
+            getInputValue(blocks, block, 'SIZE', '100')
+        ], pad, ctx);
+    case 'cinder_gl_moveSprite':
+        return cinderGLCall('CinderGL_MoveSprite', [
+            cStringLiteral(getInputValue(blocks, block, 'SPRITE', 'Sprite1')),
+            getInputValue(blocks, block, 'STEPS', '10')
+        ], pad, ctx);
+    case 'cinder_gl_setSpritePosition':
+        return cinderGLCall('CinderGL_SetSpritePosition', [
+            cStringLiteral(getInputValue(blocks, block, 'SPRITE', 'Sprite1')),
+            getInputValue(blocks, block, 'X', '0'),
+            getInputValue(blocks, block, 'Y', '0')
+        ], pad, ctx);
+    case 'cinder_gl_setSpriteX':
+        return cinderGLCall('CinderGL_SetSpriteX', [
+            cStringLiteral(getInputValue(blocks, block, 'SPRITE', 'Sprite1')),
+            getInputValue(blocks, block, 'X', '0')
+        ], pad, ctx);
+    case 'cinder_gl_setSpriteY':
+        return cinderGLCall('CinderGL_SetSpriteY', [
+            cStringLiteral(getInputValue(blocks, block, 'SPRITE', 'Sprite1')),
+            getInputValue(blocks, block, 'Y', '0')
+        ], pad, ctx);
+    case 'cinder_gl_changeSpriteX':
+        return cinderGLCall('CinderGL_ChangeSpriteX', [
+            cStringLiteral(getInputValue(blocks, block, 'SPRITE', 'Sprite1')),
+            getInputValue(blocks, block, 'DELTA', '10')
+        ], pad, ctx);
+    case 'cinder_gl_changeSpriteY':
+        return cinderGLCall('CinderGL_ChangeSpriteY', [
+            cStringLiteral(getInputValue(blocks, block, 'SPRITE', 'Sprite1')),
+            getInputValue(blocks, block, 'DELTA', '10')
+        ], pad, ctx);
+    case 'cinder_gl_setSpriteDirection':
+        return cinderGLCall('CinderGL_SetSpriteDirection', [
+            cStringLiteral(getInputValue(blocks, block, 'SPRITE', 'Sprite1')),
+            getInputValue(blocks, block, 'DIRECTION', '90')
+        ], pad, ctx);
+    case 'cinder_gl_turnSprite':
+        return cinderGLCall('CinderGL_TurnSprite', [
+            cStringLiteral(getInputValue(blocks, block, 'SPRITE', 'Sprite1')),
+            getInputValue(blocks, block, 'DEGREES', '15')
+        ], pad, ctx);
+    case 'cinder_gl_setSpriteSize':
+        return cinderGLCall('CinderGL_SetSpriteSize', [
+            cStringLiteral(getInputValue(blocks, block, 'SPRITE', 'Sprite1')),
+            getInputValue(blocks, block, 'SIZE', '100')
+        ], pad, ctx);
+    case 'cinder_gl_changeSpriteSize':
+        return cinderGLCall('CinderGL_ChangeSpriteSize', [
+            cStringLiteral(getInputValue(blocks, block, 'SPRITE', 'Sprite1')),
+            getInputValue(blocks, block, 'DELTA', '10')
+        ], pad, ctx);
     case 'cinder_gl_setSpriteCostume':
-        return ctx.wasm ? `${pad}cinder_graphics(3, 3, ${cStringLiteral(getInputValue(blocks, block, 'SPRITE', 'Sprite1'))}, ${getInputValue(blocks, block, 'COSTUME', '1')}, 0, 0, 0, 0);` : `${pad}CinderGL_SetSpriteCostume(${cStringLiteral(getInputValue(blocks, block, 'SPRITE', 'Sprite1'))}, ${getInputValue(blocks, block, 'COSTUME', '1')});`;
+        return cinderGLCall('CinderGL_SetSpriteCostume', [
+            cStringLiteral(getInputValue(blocks, block, 'SPRITE', 'Sprite1')),
+            getInputValue(blocks, block, 'COSTUME', '1')
+        ], pad, ctx);
     case 'cinder_gl_setSpriteVisible':
-        return ctx.wasm ? `${pad}cinder_graphics(3, 4, ${cStringLiteral(getInputValue(blocks, block, 'SPRITE', 'Sprite1'))}, ${getFieldValue(block, 'VISIBLE', '1')}, 0, 0, 0, 0);` : `${pad}CinderGL_SetSpriteVisible(${cStringLiteral(getInputValue(blocks, block, 'SPRITE', 'Sprite1'))}, ${getFieldValue(block, 'VISIBLE', '1')});`;
+        return cinderGLCall('CinderGL_SetSpriteVisible', [
+            cStringLiteral(getInputValue(blocks, block, 'SPRITE', 'Sprite1')),
+            getFieldValue(block, 'VISIBLE', '1')
+        ], pad, ctx);
     case 'cinder_gl_setSpriteEffect': {
         const effects = {color: 0, ghost: 1, brightness: 2};
         const effect = effects[getFieldValue(block, 'EFFECT', 'ghost')] ?? 1;
-        return ctx.wasm ? `${pad}cinder_graphics(3, 5, ${cStringLiteral(getInputValue(blocks, block, 'SPRITE', 'Sprite1'))}, ${effect}, ${getInputValue(blocks, block, 'VALUE', '0')}, 0, 0, 0);` : `${pad}CinderGL_SetSpriteEffect(${cStringLiteral(getInputValue(blocks, block, 'SPRITE', 'Sprite1'))}, ${effect}, ${getInputValue(blocks, block, 'VALUE', '0')});`;
+        return cinderGLCall('CinderGL_SetSpriteEffect', [
+            cStringLiteral(getInputValue(blocks, block, 'SPRITE', 'Sprite1')),
+            String(effect),
+            getInputValue(blocks, block, 'VALUE', '0')
+        ], pad, ctx);
     }
+    case 'cinder_gl_nextSpriteCostume':
+        return cinderGLCall('CinderGL_NextSpriteCostume', [cStringLiteral(getInputValue(blocks, block, 'SPRITE', 'Sprite1'))], pad, ctx);
+    case 'cinder_gl_previousSpriteCostume':
+        return cinderGLCall('CinderGL_PreviousSpriteCostume', [cStringLiteral(getInputValue(blocks, block, 'SPRITE', 'Sprite1'))], pad, ctx);
+    case 'cinder_gl_clearSpriteEffects':
+        return cinderGLCall('CinderGL_ClearSpriteEffects', [cStringLiteral(getInputValue(blocks, block, 'SPRITE', 'Sprite1'))], pad, ctx);
+    case 'cinder_gl_bringSpriteToFront':
+        return cinderGLCall('CinderGL_BringSpriteToFront', [cStringLiteral(getInputValue(blocks, block, 'SPRITE', 'Sprite1'))], pad, ctx);
+    case 'cinder_gl_sendSpriteToBack':
+        return cinderGLCall('CinderGL_SendSpriteToBack', [cStringLiteral(getInputValue(blocks, block, 'SPRITE', 'Sprite1'))], pad, ctx);
+    case 'cinder_gl_setSpriteRotationStyle':
+        return cinderGLCall('CinderGL_SetSpriteRotationStyle', [
+            cStringLiteral(getInputValue(blocks, block, 'SPRITE', 'Sprite1')),
+            getFieldValue(block, 'STYLE', '0')
+        ], pad, ctx);
     case 'cinder_gl_setBackdrop':
-        return ctx.wasm ? `${pad}cinder_graphics(3, 6, ${getInputValue(blocks, block, 'BACKDROP', '1')}, 0, 0, 0, 0, 0);` : `${pad}CinderGL_SetBackdrop(${getInputValue(blocks, block, 'BACKDROP', '1')});`;
+        return cinderGLCall('CinderGL_SetBackdrop', [getInputValue(blocks, block, 'BACKDROP', '1')], pad, ctx);
     case 'cinder_gl_setBackdropByName':
-        return ctx.wasm ? `${pad}cinder_graphics(3, 7, ${cStringLiteral(getInputValue(blocks, block, 'BACKDROP', 'backdrop1'))}, 0, 0, 0, 0, 0);` : `${pad}CinderGL_SetBackdropByName(${cStringLiteral(getInputValue(blocks, block, 'BACKDROP', 'backdrop1'))});`;
+        return cinderGLCall('CinderGL_SetBackdropByName', [cStringLiteral(getInputValue(blocks, block, 'BACKDROP', 'backdrop1'))], pad, ctx);
+    case 'cinder_gl_nextBackdrop':
+        return cinderGLCall('CinderGL_NextBackdrop', [], pad, ctx);
+    case 'cinder_gl_previousBackdrop':
+        return cinderGLCall('CinderGL_PreviousBackdrop', [], pad, ctx);
     default:
         return `${pad}/* ${block.opcode} */`;
     }
@@ -408,30 +581,47 @@ export const generateCSourceFromVM = (vm, options = {}) => {
     try {
 
     const includes = new Set();
+    const includeKeys = new Set();
+    const addInclude = include => {
+        const value = String(include);
+        const directive = value.match(/^\s*#\s*(?:include|import)\s*[<"]([^>"]+)[>"]/);
+        const bareHeader = value.match(/^\s*[<"]([^>"]+)[>"]\s*$/);
+        const header = directive ? directive[1] : bareHeader && bareHeader[1];
+        const key = header ? `header:${header}` : `literal:${value}`;
+        if (includeKeys.has(key)) return;
+        includeKeys.add(key);
+        includes.add(include);
+    };
     const preprocessorLines = [];
     const functions = [];
     let mainBody = '';
     const looseStatements = [];
 
-    if (vm && vm.extensionManager && !ctx.wasm) {
-        if (vm.extensionManager.isExtensionLoaded('stdio')) includes.add('<stdio.h>');
-        if (vm.extensionManager.isExtensionLoaded('stdlib')) includes.add('<stdlib.h>');
-        if (vm.extensionManager.isExtensionLoaded('sdl')) includes.add('<SDL2/SDL.h>');
-        if (vm.extensionManager.isExtensionLoaded('raylib')) includes.add('"raylib.h"');
+    const sourceLanguage = options.language || 'c';
+    if (vm && vm.extensionManager && !ctx.wasm && !options.requireExplicitImports &&
+        (sourceLanguage === 'c' || sourceLanguage === 'cpp')) {
+        if (vm.extensionManager.isExtensionLoaded('stdio')) addInclude('<stdio.h>');
+        if (vm.extensionManager.isExtensionLoaded('stdlib')) addInclude('<stdlib.h>');
+        if (vm.extensionManager.isExtensionLoaded('sdl')) addInclude('<SDL2/SDL.h>');
+        if (vm.extensionManager.isExtensionLoaded('raylib')) addInclude('"raylib.h"');
+        if (vm.extensionManager.isExtensionLoaded('cindergl')) addInclude('"CinderGL.h"');
     }
 
     if (blocks) {
         for (const topId of blocks.getScripts()) {
             const top = blocks.getBlock(topId);
             if (!top) continue;
-            if (top.opcode === 'c_include') {
+            if (top.opcode === 'c_import') {
+                const module = getInputValue(blocks, top, 'MODULE', 'stdio.h', ctx).trim();
+                const language = sourceLanguage;
+                // Swift module markers are moved into the generated Swift shell by the Xcode exporter.
+                addInclude(formatImportLine(module, language));
+            } else if (top.opcode === 'c_include') {
                 const header = getInputValue(blocks, top, 'HEADER', 'stdio.h', ctx).trim();
-                const formatted = header.startsWith('<') || header.startsWith('"') ? header : `<${header}>`;
-                includes.add(formatted);
+                addInclude(formatImportLine(header, sourceLanguage));
             } else if (top.opcode === 'c_include_local') {
                 const header = getInputValue(blocks, top, 'HEADER', '"my.h"', ctx).trim();
-                const formatted = header.startsWith('"') ? header : `"${header.replace(/^"|"$/g, '')}"`;
-                includes.add(formatted);
+                addInclude(formatImportLine(header, sourceLanguage, {local: true}));
             } else if (top.opcode === 'c_define') {
                 preprocessorLines.push(`#define ${getInputValue(blocks, top, 'NAME', 'PI', ctx)} ${getInputValue(blocks, top, 'VALUE', '3.14', ctx)}`);
             } else if (top.opcode === 'c_define_macro') {
@@ -460,13 +650,31 @@ export const generateCSourceFromVM = (vm, options = {}) => {
         }
     }
 
-    const headerSection = Array.from(includes).map(inc => `#include ${inc}`).join('\n');
     const ppSection = preprocessorLines.join('\n');
     const fnSection = functions.join('\n\n');
     const finalMainBody = [mainBody, looseStatements.join('\n')].filter(Boolean).join('\n');
     const mainSection = `int main(void) {\n${finalMainBody}${finalMainBody ? '\n' : ''}${INDENT}return 0;\n}`;
+    const programBody = [ppSection, fnSection, mainSection].filter(Boolean).join('\n\n');
+    if (options.requireExplicitImports && !ctx.wasm) {
+        const requirements = [
+            {header: /stdio\.h/, api: /\b(?:printf|scanf|puts|fgets|fopen|fclose|fprintf|putchar)\s*\(/, name: 'stdio.h'},
+            {header: /stdlib\.h/, api: /\b(?:malloc|free|atoi|atof|rand|srand|abs|exit)\s*\(/, name: 'stdlib.h'},
+            {header: /math\.h/, api: /\b(?:pow|sqrt)\s*\(/, name: 'math.h'},
+            {header: /string\.h/, api: /\b(?:strlen|strcpy)\s*\(/, name: 'string.h'},
+            {header: /(?:SDL2\/)?SDL\.h/, api: /\b(?:SDL_[A-Za-z0-9_]+\s*\(|SDL_(?:Window|Renderer|Rect|InitFlag)\b)/, name: 'SDL.h'},
+            {header: /raylib\.h/, api: /\b(?:InitWindow|BeginDrawing|ClearBackground|Draw[A-Za-z0-9_]*|EndDrawing|CloseWindow|WindowShouldClose)\s*\(/, name: 'raylib.h'},
+            {header: /CinderGL\.h/, api: /\bCinderGL_[A-Za-z0-9_]+\s*\(/, name: 'CinderGL.h'}
+        ];
+        for (const requirement of requirements) {
+            const used = requirement.api.test(programBody);
+            const imported = Array.from(includes).find(include => requirement.header.test(include));
+            if (used && !imported) throw new Error(`The used ${requirement.name} blocks require a matching “import” block.`);
+            if (!used && imported) includes.delete(imported);
+        }
+    }
+    const headerSection = Array.from(includes).map(inc => inc.startsWith('#import ') || inc.startsWith('#include ') || inc.startsWith('/* CINDER_SWIFT_IMPORT:') ? inc : `#include ${inc}`).join('\n');
 
-        return [headerSection, ppSection, fnSection, mainSection]
+        return [headerSection, programBody]
             .filter(Boolean)
             .join('\n\n') + '\n';
     } finally {

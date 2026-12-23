@@ -10,6 +10,7 @@ class CinderStageCanvas {
         this.height = height;
         this.canvas = null;
         this.ctx = null;
+        this.contextType = null;
         this.displayCanvas = null;
         this.displayCtx = null;
         this.skinId = -1;
@@ -89,14 +90,19 @@ class CinderStageCanvas {
         }
     }
 
-    ensureCanvas (width, height) {
+    ensureCanvas (width, height, contextType = '2d') {
         const nextWidth = Math.max(1, Math.trunc(Number(width) || this.width || 480));
         const nextHeight = Math.max(1, Math.trunc(Number(height) || this.height || 360));
+        if (this.canvas && this.contextType !== contextType) {
+            this.canvas = null;
+            this.ctx = null;
+        }
         if (!this.canvas && typeof document !== 'undefined') {
             this.canvas = document.createElement('canvas');
             this.canvas.width = nextWidth;
             this.canvas.height = nextHeight;
-            this.ctx = this.canvas.getContext('2d');
+            this.ctx = this.canvas.getContext(contextType);
+            this.contextType = contextType;
         } else if (this.canvas && (this.canvas.width !== nextWidth || this.canvas.height !== nextHeight)) {
             this.canvas.width = nextWidth;
             this.canvas.height = nextHeight;
@@ -172,11 +178,16 @@ class CinderStageCanvas {
                 this.runtime._cinderRaylibExtension.surface === this) {
                 this.runtime._cinderRaylibExtension = null;
             }
+            if (this.extensionId === 'cindergl' && this.runtime._cinderGLExtension &&
+                this.runtime._cinderGLExtension.surface === this) {
+                this.runtime._cinderGLExtension = null;
+            }
         }
         this.drawableId = -1;
         this.skinId = -1;
         this.canvas = null;
         this.ctx = null;
+        this.contextType = null;
         this.displayCanvas = null;
         this.displayCtx = null;
         this._setFrameVisible(false);

@@ -70,6 +70,9 @@ const Credits = () => (
                 {APP_NAME} modifications are distributed under the GNU General Public License v3.0 (GPL-3.0).
                 The virtual machine and third-party components have their own licenses; see the repository license files and dependency notices.
             </p>
+            <p>
+                <a href="licenses.html">Third-party resource attribution and license texts</a>
+            </p>
         </section>
         <section>
             <h2>Scratch</h2>

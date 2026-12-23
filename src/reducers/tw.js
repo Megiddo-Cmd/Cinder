@@ -10,6 +10,7 @@ const SET_DIMENSIONS = 'tw/SET_DIMENSIONS';
 const SET_AUTHOR = 'tw/SET_AUTHOR';
 const SET_DESCRIPTION = 'tw/SET_DESCRIPTION';
 const ADD_COMPILE_ERROR = 'tw/ADD_COMPILE_ERROR';
+const SET_CINDER_LIVE_SYNTAX_ERROR = 'tw/SET_CINDER_LIVE_SYNTAX_ERROR';
 const CLEAR_COMPILE_ERRORS = 'tw/CLEAR_COMPILE_ERRORS';
 const SET_FILE_HANDLE = 'tw/SET_FILE_HANDLE';
 const SET_USERNAME_INVALID = 'tw/SET_USERNAME_INVALID';
@@ -109,6 +110,12 @@ const reducer = function (state, action) {
                 ...state.compileErrors.slice(0, 7)
             ]
         });
+    case SET_CINDER_LIVE_SYNTAX_ERROR: {
+        const existing = state.compileErrors.filter(error => error.id !== 'cinder-live-syntax');
+        return Object.assign({}, state, {
+            compileErrors: action.error ? [action.error, ...existing].slice(0, 8) : existing
+        });
+    }
     case CLEAR_COMPILE_ERRORS:
         return Object.assign({}, state, {
             compileErrors: []
@@ -229,6 +236,11 @@ const addCompileError = function (error) {
     };
 };
 
+const setCinderLiveSyntaxError = error => ({
+    type: SET_CINDER_LIVE_SYNTAX_ERROR,
+    error: error ? {...error, id: 'cinder-live-syntax'} : null
+});
+
 const clearCompileErrors = function () {
     return {
         type: CLEAR_COMPILE_ERRORS
@@ -293,6 +305,7 @@ export {
     setAuthor,
     setDescription,
     addCompileError,
+    setCinderLiveSyntaxError,
     clearCompileErrors,
     setFileHandle,
     setUsernameInvalid,
